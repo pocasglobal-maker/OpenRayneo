@@ -35,14 +35,20 @@ internal fun OnboardingScreen(
     val step = model.onboardingStep
     val scroll = rememberScrollState()
     LaunchedEffect(step) { scroll.scrollTo(0) }
-    val titles = listOf("开始使用 OpenRayneo", "连接眼镜", "开启导航跟随", "配置助手", "检查设置")
+    val titles = listOf(
+        L("开始使用 OpenRayneo", "Get Started with OpenRayneo", "OpenRayneo 시작하기"),
+        L("连接眼镜", "Connect Glasses", "안경 연결"),
+        L("开启导航跟随", "Turn On Navigation Following", "길안내 따라가기 켜기"),
+        L("配置助手", "Set Up Assistant", "어시스턴트 설정"),
+        L("检查设置", "Review Setup", "설정 확인"),
+    )
     val subtitles =
         listOf(
-            "欢迎使用 OpenRayneo。用几步完成设置，也可以稍后继续。",
-            "用手机直接连接 RayNeo iO，导航与回答便能显示在眼前。",
-            "路线由高德规划，OpenRayneo 读取通知，把方向、距离与路名带到眼镜。",
-            "手机通过本机 Agent 处理任务，并独立记录与总结；电脑在线时，也可以把任务交给 Codex。",
-            "下面是当前准备情况。未完成的项目随时可以在设置中继续。",
+            L("欢迎使用 OpenRayneo。用几步完成设置，也可以稍后继续。", "Welcome to OpenRayneo. Finish setup in a few steps, or continue later.", "OpenRayneo에 오신 것을 환영합니다. 몇 단계면 설정이 끝나며, 나중에 이어서 해도 됩니다."),
+            L("用手机直接连接 RayNeo iO，导航与回答便能显示在眼前。", "Connect RayNeo iO directly to your phone to see navigation and answers in front of you.", "휴대폰을 RayNeo iO에 직접 연결하면 길안내와 답변이 눈앞에 표시됩니다."),
+            L("路线由高德规划，OpenRayneo 读取通知，把方向、距离与路名带到眼镜。", "Your map app plans the route; OpenRayneo reads its notifications and shows direction, distance and road on the glasses.", "경로는 내비 앱(카카오내비, 티맵, 네이버 지도 등)이 안내하고, OpenRayneo가 알림을 읽어 방향·거리·도로명을 안경에 띄웁니다."),
+            L("手机通过本机 Agent 处理任务，并独立记录与总结；电脑在线时，也可以把任务交给 Codex。", "Your phone handles tasks with its local Agent and keeps its own records and summaries; when your computer is online, tasks can go to Codex.", "휴대폰의 로컬 에이전트가 작업을 처리하고 기록·요약을 따로 남깁니다. 컴퓨터가 켜져 있으면 Codex에 작업을 맡길 수도 있습니다."),
+            L("下面是当前准备情况。未完成的项目随时可以在设置中继续。", "Here is where setup stands. You can finish remaining items in Settings any time.", "현재 준비 상태입니다. 남은 항목은 언제든 설정에서 이어서 할 수 있습니다."),
         )
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -73,9 +79,9 @@ internal fun OnboardingScreen(
                     GlassesArtwork(
                         Modifier.fillMaxWidth().height(132.dp),
                     )
-                    SetupRow(Icons.Outlined.NearMe, "抬眼看导航", "跟随手机高德的真实导航通知")
-                    SetupRow(Icons.Outlined.AutoAwesome, "随时问助手", "连接手机本机 Agent 与电脑 Codex")
-                    SetupRow(Icons.Outlined.Tune, "由你掌控", "显示与收音可以随时暂停")
+                    SetupRow(Icons.Outlined.NearMe, L("抬眼看导航", "Glanceable Navigation", "눈앞에 길안내"), L("跟随手机高德的真实导航通知", "Follows live navigation notifications from your phone", "휴대폰 내비 앱의 실제 길안내 알림을 따라갑니다"))
+                    SetupRow(Icons.Outlined.AutoAwesome, L("随时问助手", "Ask the Assistant", "언제든 어시스턴트에게 질문"), L("连接手机本机 Agent 与电脑 Codex", "Phone Agent and desktop Codex", "휴대폰 에이전트와 컴퓨터 Codex 연결"))
+                    SetupRow(Icons.Outlined.Tune, L("由你掌控", "You're in Control", "직접 제어"), L("显示与收音可以随时暂停", "Pause display and listening any time", "화면과 녹음은 언제든 멈출 수 있습니다"))
                 }
                 1 -> {
                     ContentCard {
@@ -101,34 +107,41 @@ internal fun OnboardingScreen(
                 2 -> {
                     ContentCard {
                         Text(
-                            if (model.notificationAllowed) "通知使用权已开启" else "允许读取高德导航通知",
+                            if (model.notificationAllowed) L("通知使用权已开启", "Notification access is on", "알림 접근이 켜져 있습니다") else L("允许读取高德导航通知", "Allow reading navigation notifications", "길안내 알림 읽기 허용"),
                             style = MaterialTheme.typography.titleMedium,
                         )
                         if (model.notificationAllowed) Note(model.state.notificationReadStatus)
-                        Note("系统会授予通知使用权，应用只处理高德导航通知。通知正文不会发送给模型。")
+                        Note(L("系统会授予通知使用权，应用只处理高德导航通知。通知正文不会发送给模型。", "Android grants notification access; the app only processes navigation app notifications. Notification text is never sent to a model.", "안드로이드가 알림 접근 권한을 줍니다. 앱은 내비 앱 알림만 처리하며, 알림 내용은 AI 모델로 보내지 않습니다."))
                         ToolOutlinedButton(
                             onClick = actions.notificationAccess,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(if (model.notificationAllowed) "查看通知权限" else "前往开启通知使用权")
+                            Text(if (model.notificationAllowed) L("查看通知权限", "View Notification Access", "알림 권한 보기") else L("前往开启通知使用权", "Turn On Notification Access", "알림 접근 켜러 가기"))
                         }
                     }
                     var example by rememberSaveable { mutableIntStateOf(0) }
                     val samples =
-                        listOf(
-                            Triple("直行", 300, "沿中山路"),
-                            Triple("右转", 80, "进入人民路"),
-                            Triple("左转", 20, "沿滨河路"),
-                        )
+                        if (AppLanguage.isKorean)
+                            listOf(
+                                Triple("直行", 300, "테헤란로"),
+                                Triple("右转", 80, "강남대로"),
+                                Triple("左转", 20, "올림픽대로"),
+                            )
+                        else
+                            listOf(
+                                Triple("直行", 300, "沿中山路"),
+                                Triple("右转", 80, "进入人民路"),
+                                Triple("左转", 20, "沿滨河路"),
+                            )
                     val sample = samples[example]
                     GridPreview(
                         NavigationFrame.render(sample.first, sample.second, sample.third),
-                        "演示 · 与眼镜相同的导航网格",
+                        L("演示 · 与眼镜相同的导航网格", "Demo · same grid as the glasses", "데모 · 안경과 같은 길안내 화면"),
                     )
                     TextButton(onClick = { example = (example + 1) % samples.size }) {
-                        Text("切换演示指令")
+                        Text(L("切换演示指令", "Next Demo Turn", "다른 데모 보기"))
                     }
-                    Note("以上是界面演示，不会发送到眼镜或启动导航。真实导航请在高德 App 中开始。")
+                    Note(L("以上是界面演示，不会发送到眼镜或启动导航。真实导航请在高德 App 中开始。", "This is a demo only; nothing is sent to the glasses. Start real navigation in your map app.", "화면 데모일 뿐이며 안경으로 보내지 않습니다. 실제 길안내는 내비 앱에서 시작하세요."))
                 }
                 3 -> {
                     SetupOption(
@@ -296,7 +309,7 @@ internal fun SettingsScreen(
         }
         SettingsRow(
             L("高德通知使用权", "Navigation Notification Access"),
-            if (model.notificationAllowed) L("已授权 · ${model.state.notificationReadStatus}", "Granted · ${model.state.notificationReadStatus}")
+            if (model.notificationAllowed) L("已授权 · ${model.state.notificationReadStatus}", "Granted · ${model.state.notificationReadStatus}", "허용됨 · ${model.state.notificationReadStatus}")
             else L("导航跟随时需要", "Required for turn-by-turn following"),
             Icons.Outlined.NotificationsNone,
             actions.notificationAccess,
@@ -316,6 +329,7 @@ internal fun SettingsScreen(
                 "system" to L("跟随系统", "Follow system"),
                 "zh" to "简体中文",
                 "en" to "English",
+                "ko" to "한국어",
             ).forEach { (key, title) ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(
@@ -507,7 +521,7 @@ internal fun DiagnosticsScreen(model: AppModel, actions: UiActions) {
             Text("通知读取", style = MaterialTheme.typography.titleMedium)
             Note(if (model.notificationAllowed) "系统权限已授权" else "系统权限未授权")
             Note(s.notificationReadStatus)
-            Note("当前高德候选：${s.navigationEntries.size} 条")
+            Note(L("当前高德候选：${s.navigationEntries.size} 条", "Navigation candidates: ${s.navigationEntries.size}", "길안내 알림 후보: ${s.navigationEntries.size}개"))
             if (s.notificationSnapshotAt > 0)
                 Note(
                     "最近快照同步：" +

@@ -218,6 +218,8 @@ internal fun CompanionApp(model: AppModel, actions: UiActions) {
                 Text(L("导航通知来源", "Navigation Notification Source"), style = MaterialTheme.typography.headlineSmall)
                 Note(L("选择包含转向和距离的通知。只有“正在导航”的消息无法提供方向。", "Select a notification containing turn direction and distance."), Modifier.padding(vertical = 12.dp))
                 if (s.navigationEntries.isEmpty()) Note(L("还没有收到高德导航通知", "No navigation notifications received yet"))
+                if (AppLanguage.current != AppLanguageMode.ZH)
+                    Note(L("支持的应用：${NavigationApps.all.joinToString { it.label }}", "Supported apps: ${NavigationApps.all.joinToString { it.label }}", "지원 앱: ${NavigationApps.all.joinToString { it.label }}"))
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(s.navigationEntries, key = { it.key }) { entry ->
                         OutlinedCard(
@@ -233,7 +235,7 @@ internal fun CompanionApp(model: AppModel, actions: UiActions) {
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Text(
-                                    entry.title.ifBlank { "高德导航" },
+                                    "${entry.appLabel} · ${entry.title.ifBlank { L("导航", "Navigation", "길안내") }}",
                                     fontWeight = FontWeight.SemiBold,
                                 )
                                 Note(entry.texts.filter { it != entry.title }.joinToString("\n"))
@@ -242,8 +244,8 @@ internal fun CompanionApp(model: AppModel, actions: UiActions) {
                                         entry.key == s.glasses.navigation.key &&
                                             s.glasses.navigation.enabled
                                     )
-                                        "正在跟随"
-                                    else "跟随这条通知",
+                                        L("正在跟随", "Following", "따라가는 중")
+                                    else L("跟随这条通知", "Follow this notification", "이 알림 따라가기"),
                                     color = MaterialTheme.colorScheme.primary,
                                 )
                             }
@@ -579,10 +581,10 @@ private fun NavigationScreen(
                 Text(L("高德通知", "Navigation Notification"), style = MaterialTheme.typography.titleMedium)
                 if (instruction != null) {
                     Text(
-                        "${instruction.direction} · ${instruction.meters} ${L("米", "m")}",
+                        "${NavigationFrame.label(instruction.direction)} · ${NavigationFrame.distance(instruction.meters)}",
                         style = MaterialTheme.typography.titleLarge,
                     )
-                    Note(entry!!.title)
+                    Note(entry!!.roadLabel.ifBlank { entry.title })
                 } else Note(s.navigationStatus)
                 val frame = nav.frame
                 if (
@@ -616,6 +618,7 @@ private fun NavigationScreen(
                         L(
                             "最近收到通知：${if (age < 60) "${age} 秒前" else "${age / 60} 分钟前"} · 请以高德实时指引为准",
                             "Last update: ${if (age < 60) "${age}s ago" else "${age / 60}m ago"} · Always follow live map guidance",
+                            "마지막 알림: ${if (age < 60) "${age}초 전" else "${age / 60}분 전"} · 실제 안내는 내비 앱을 따르세요",
                         )
                     )
                 }
@@ -666,7 +669,7 @@ private fun NavigationScreen(
                     supportingContent = {
                         Text(
                             if (s.navigationEntries.isEmpty()) L("等待高德导航通知", "Waiting for navigation notifications")
-                            else L("${s.navigationEntries.size} 条候选通知 · 点按选择", "${s.navigationEntries.size} notifications · tap to choose")
+                            else L("${s.navigationEntries.size} 条候选通知 · 点按选择", "${s.navigationEntries.size} notifications · tap to choose", "알림 ${s.navigationEntries.size}개 · 눌러서 선택")
                         )
                     },
                     leadingContent = { Icon(Icons.Outlined.NotificationsNone, null) },

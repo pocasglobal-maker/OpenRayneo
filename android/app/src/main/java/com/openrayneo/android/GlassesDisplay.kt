@@ -265,6 +265,34 @@ internal object NavigationFrame {
         put(it, title, 2, 1); put(it, detail, 2, 3); text(it)
     }
 
+    fun unrecognized(): String =
+        status(L("指令暂未识别", "Unknown turn", "안내 인식 불가"), L("请查看高德", "Check map app", "내비 앱 확인"))
+
+    /**
+     * Display label for an internal maneuver key. Labels fit the 8-cell column right of the arrow.
+     * Chinese keeps the original keys unchanged.
+     */
+    fun label(direction: String): String = when (AppLanguage.current) {
+        AppLanguageMode.ZH -> direction
+        AppLanguageMode.KO -> koreanLabels[direction] ?: direction
+        else -> englishLabels[direction] ?: direction
+    }
+
+    private val koreanLabels = mapOf(
+        "左转" to "좌회전", "右转" to "우회전", "左前" to "좌측방향", "右前" to "우측방향",
+        "左后" to "좌측후방", "右后" to "우측후방", "靠左" to "왼쪽차로", "靠右" to "오른쪽차로",
+        "环岛" to "회전교차로", "到达" to "목적지", "掉头" to "유턴", "直行" to "직진",
+    )
+
+    private val englishLabels = mapOf(
+        "左转" to "Left", "右转" to "Right", "左前" to "Slight L", "右前" to "Slight R",
+        "左后" to "Sharp L", "右后" to "Sharp R", "靠左" to "Keep L", "靠右" to "Keep R",
+        "环岛" to "Rndabout", "到达" to "Arrive", "掉头" to "U-turn", "直行" to "Straight",
+    )
+
+    fun distance(meters: Int): String =
+        if (meters <= 0) L("现在", "Now", "지금") else "${meters.coerceAtMost(9999)}" + L("米", "m", "m")
+
     fun render(direction: String, meters: Int, roadLabel: String = ""): String {
         val left = listOf("  █    ", " █     ", "██████ ", " █   █ ", "  █  █ ")
         val keepLeft = listOf(" █     ", "███    ", " █ █   ", "   █   ", "   █   ")
@@ -281,8 +309,8 @@ internal object NavigationFrame {
         }
         val rows = grid()
         arrow.forEachIndexed { i, row -> put(rows, row, 2, i) }
-        put(rows, if (meters <= 0) "现在" else "${meters.coerceAtMost(9999)}米", 12, 1)
-        put(rows, direction, 12, 3)
+        put(rows, distance(meters), 12, 1)
+        put(rows, label(direction), 12, 3)
         put(rows, roadLabel.trim(), 12, 4)
         return text(rows)
     }

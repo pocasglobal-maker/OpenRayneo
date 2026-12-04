@@ -122,12 +122,12 @@ internal class MainActivity : ComponentActivity() {
                         },
                         openGaode = {
                             model.attempt {
+                                // Prefer the app whose notification is being followed, then the first installed one.
+                                val followed = NavigationFeed.selectedKey?.let { NavigationFeed.entries[it] }?.packageName
+                                val intent = NavigationApps.launchOrder(followed)
+                                    .firstNotNullOfOrNull { packageManager.getLaunchIntentForPackage(it) }
                                 startActivity(
-                                    checkNotNull(
-                                        packageManager.getLaunchIntentForPackage(
-                                            NavigationFeed.PACKAGE
-                                        )
-                                    ) {
+                                    checkNotNull(intent) {
                                         L("请先在手机安装高德地图", "Install Amap (Gaode Maps) on your phone first")
                                     }
                                 )

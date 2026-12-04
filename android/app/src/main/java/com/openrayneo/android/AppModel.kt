@@ -29,7 +29,7 @@ internal data class CompanionState(
     val nativeWakeAvailable: Boolean = false,
     val devices: List<RayneoConnection.Device> = emptyList(),
     val navigationEntries: List<NavigationFeed.Entry> = emptyList(),
-    val navigationStatus: String = "在高德开始导航后，回到这里跟随通知",
+    val navigationStatus: String = L("在高德开始导航后，回到这里跟随通知", "Start navigating in your map app, then come back here to follow it", "내비 앱에서 길안내를 시작한 뒤 여기로 돌아와 선택하세요"),
     val notificationConnected: Boolean = false,
     val phoneQuestion: String = "",
     val phoneAnswer: String = "",
@@ -349,7 +349,7 @@ internal class AppModel(application: Application) : AndroidViewModel(application
         if (!AppLanguage.syncGlassesLanguage) return
         val s = bridge ?: return
         if (state.glasses.link.phase != LinkPhase.FULL) return
-        runCatching { s.deviceSettings.syncLanguageForApp(AppLanguage.isEnglish) }
+        runCatching { s.deviceSettings.syncLanguageForApp(AppLanguage.current) }
     }
 
     fun applyGlassesLanguage(code: String) = attempt {

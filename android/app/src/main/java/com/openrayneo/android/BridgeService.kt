@@ -267,14 +267,14 @@ internal class BridgeService : Service() {
         conversationOwnsDisplay = false
         if (conversations.state.running) conversations.stop()
         check(!state.disconnecting) { "请等待断开完成" }
-        val entry = checkNotNull(navigation.entries[key]) { "该通知已消失，请在高德开始导航后刷新" }
-        val frame = entry.instruction?.let { NavigationFrame.render(it.direction, it.meters, entry.title) }
-            ?: NavigationFrame.status("指令暂未识别", "请查看高德")
+        val entry = checkNotNull(navigation.entries[key]) { L("该通知已消失，请在高德开始导航后刷新", "That notification is gone; start navigating and refresh", "알림이 사라졌습니다. 길안내를 시작한 뒤 새로 고치세요") }
+        val frame = entry.instruction?.let { NavigationFrame.render(it.direction, it.meters, entry.roadLabel) }
+            ?: NavigationFrame.unrecognized()
         dispatch(GlassesEvent.SelectNavigation(NavigationState(true, key, frame)))
     }
     fun stopNavigation() = dispatch(GlassesEvent.StopNavigation)
     fun reopenNavigation() {
-        val key = navigation.selectedKey ?: error("请先选择要跟随的高德通知")
+        val key = navigation.selectedKey ?: error(L("请先选择要跟随的高德通知", "Choose a navigation notification to follow first", "먼저 따라갈 길안내 알림을 고르세요"))
         followNavigation(key)
     }
     fun clearDisplay() { autoClearFor = null; clearAnswerTask?.let(main::removeCallbacks); clearAnswerTask = null; dispatch(GlassesEvent.ClearDisplay) }

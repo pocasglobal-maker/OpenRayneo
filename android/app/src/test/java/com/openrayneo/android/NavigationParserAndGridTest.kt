@@ -79,13 +79,27 @@ class NavigationParserAndGridTest {
         }
 
         val noisyLabel = "🚀🅿️北四环·辅路(12号)—直达\n\t👨‍👩‍👧‍👦超长道路名称测试不会越界"
-        val rendered = NavigationFrame.render("靠右", 0, noisyLabel)
-        assertTrue(NavigationFrame.isGrid(rendered))
-        val rows = rendered.split('\n')
-        assertEquals(5, rows.size)
-        assertTrue(rows[1].contains("现在"))
-        // Road label starts at column 12 (8 cells: columns 12..19).
-        assertEquals("北四环．辅路（１", rows[4].substring(12, 20))
+        try {
+            AppLanguage.setForTest(AppLanguageMode.ZH)
+            val rendered = NavigationFrame.render("靠右", 0, noisyLabel)
+            assertTrue(NavigationFrame.isGrid(rendered))
+            val rows = rendered.split('\n')
+            assertEquals(5, rows.size)
+            assertTrue(rows[1].contains("现在"))
+            // Road label starts at column 12 (8 cells: columns 12..19).
+            assertEquals("北四环．辅路（１", rows[4].substring(12, 20))
+
+            AppLanguage.setForTest(AppLanguageMode.KO)
+            val korean = NavigationFrame.render("右转", 300, "강남대로")
+            assertTrue(NavigationFrame.isGrid(korean))
+            val koreanRows = korean.split('\n')
+            assertTrue(koreanRows[1].contains("３００ｍ"))
+            assertTrue(koreanRows[3].contains("우회전"))
+            assertTrue(koreanRows[4].contains("강남대로"))
+            for (direction in directions) assertTrue(NavigationFrame.isGrid(NavigationFrame.render(direction, 9999, "올림픽대로")))
+        } finally {
+            AppLanguage.setForTest(AppLanguageMode.SYSTEM)
+        }
 
         val statusGrid = NavigationFrame.status("🚀路线·更新(1)—A\nB")
         assertTrue(NavigationFrame.isGrid(statusGrid))

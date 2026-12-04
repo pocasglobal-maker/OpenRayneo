@@ -18,6 +18,11 @@ android {
         ndk { abiFilters += providers.gradleProperty("openrayneo.abis").orElse("arm64-v8a").get().split(',') }
     }
     buildTypes {
+        getByName("debug") {
+            // Korean edition: its own package ID, so it installs next to the official OpenRayneo release.
+            applicationIdSuffix = ".ko"
+            versionNameSuffix = "-ko"
+        }
         getByName("release") {
             // Signed after assembly by signRelease with the rotated OpenRayneo release key.
             signingConfig = null

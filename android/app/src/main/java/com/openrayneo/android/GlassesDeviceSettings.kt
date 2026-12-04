@@ -67,7 +67,7 @@ internal class GlassesDeviceSettings(private val requests: GlassesRequests, priv
             if (syncWakeWord && state.settings.optString("currentLang").equals(value, ignoreCase = true)) {
                 val appMode = AppLanguage.appModeForGlassesLanguage(value)
                 if (appMode != null) {
-                    val targetWakeWord = AppLanguage.preferredWakeWordMode(appMode == AppLanguageMode.EN)
+                    val targetWakeWord = AppLanguage.preferredWakeWordMode(appMode != AppLanguageMode.ZH)
                     val currentWakeWord = state.settings.optJSONObject("voiceAssistantConfig")?.deviceInt("wakeupWord")
                     if (currentWakeWord != targetWakeWord) {
                         applyBlocking(
@@ -91,7 +91,8 @@ internal class GlassesDeviceSettings(private val requests: GlassesRequests, priv
         }
     }
 
-    fun syncLanguageForApp(isEnglish: Boolean) {
+    fun syncLanguageForApp(language: AppLanguageMode) {
+        val isEnglish = language != AppLanguageMode.ZH
         if (state.busy) return
         perform {
             if (!state.loaded) readAll()
@@ -99,7 +100,7 @@ internal class GlassesDeviceSettings(private val requests: GlassesRequests, priv
             val supportedArray = state.settings.optJSONArray("supportedLanguages")
             if (supportedArray != null) {
                 val supported = (0 until supportedArray.length()).map { supportedArray.getString(it) }
-                val target = AppLanguage.preferredGlassesLanguage(isEnglish, supported)
+                val target = AppLanguage.preferredGlassesLanguage(language, supported)
                 val current = state.settings.optString("currentLang").trim()
                 if (target != null && !current.equals(target, ignoreCase = true)) {
                     latestNotice = applyBlocking(

@@ -11,7 +11,8 @@ import java.util.Locale
 internal enum class AppLanguageMode(val key: String) {
     SYSTEM("system"),
     ZH("zh"),
-    EN("en");
+    EN("en"),
+    KO("ko");
 
     companion object {
         fun fromKey(key: String?): AppLanguageMode =
@@ -57,13 +58,35 @@ internal object AppLanguage {
         mode = next
     }
 
+    /** Resolves SYSTEM to a concrete language: Korean and Chinese systems map to themselves, others to English. */
+    internal fun resolve(
+        selected: AppLanguageMode,
+        systemLanguage: String = Locale.getDefault().language,
+    ): AppLanguageMode = when (selected) {
+        AppLanguageMode.SYSTEM -> systemLanguage.lowercase(Locale.ROOT).let {
+            when {
+                it.startsWith("zh") -> AppLanguageMode.ZH
+                it.startsWith("ko") -> AppLanguageMode.KO
+                else -> AppLanguageMode.EN
+            }
+        }
+        else -> selected
+    }
+
+    /** Korean falls back to English wherever no Korean text exists, so it counts as "not Chinese". */
     internal fun resolveIsEnglish(
         selected: AppLanguageMode,
         systemLanguage: String = Locale.getDefault().language,
-    ): Boolean = when (selected) {
-        AppLanguageMode.ZH -> false
-        AppLanguageMode.EN -> true
-        AppLanguageMode.SYSTEM -> !systemLanguage.lowercase(Locale.ROOT).startsWith("zh")
+    ): Boolean = resolve(selected, systemLanguage) != AppLanguageMode.ZH
+
+    /** Korean prefers a Korean glasses system language when the firmware offers one, else English. */
+    internal fun preferredGlassesLanguage(language: AppLanguageMode, supported: List<String>): String? {
+        if (language == AppLanguageMode.KO) {
+            supported.firstOrNull { it.lowercase(Locale.ROOT) == "ko-kr" }?.let { return it }
+            supported.firstOrNull { it.lowercase(Locale.ROOT).startsWith("ko") }?.let { return it }
+            return preferredGlassesLanguage(isEnglish = true, supported = supported)
+        }
+        return preferredGlassesLanguage(language != AppLanguageMode.ZH, supported)
     }
 
     internal fun preferredGlassesLanguage(isEnglish: Boolean, supported: List<String>): String? {
@@ -79,6 +102,7 @@ internal object AppLanguage {
         return when {
             normalized.startsWith("zh") -> AppLanguageMode.ZH
             normalized.startsWith("en") -> AppLanguageMode.EN
+            normalized.startsWith("ko") -> AppLanguageMode.KO
             else -> null
         }
     }
@@ -86,13 +110,36 @@ internal object AppLanguage {
     /** 1 = 小雷小雷 (Chinese), 2 = OK RayNeo / Hey RayNeo (English) */
     internal fun preferredWakeWordMode(isEnglish: Boolean): Int = if (isEnglish) 2 else 1
 
+    val current: AppLanguageMode
+        get() = resolve(mode)
+
     val isEnglish: Boolean
         get() = resolveIsEnglish(mode)
 
-    val speechLocale: String
-        get() = if (isEnglish) "en-US" else "zh-CN"
+    val isKorean: Boolean
+        get() = current == AppLanguageMode.KO
 
-    fun t(zh: String, en: String): String = if (isEnglish) en else zh
+    val speechLocale: String
+        get() = when (current) {
+            AppLanguageMode.ZH -> "zh-CN"
+            AppLanguageMode.KO -> "ko-KR"
+            else -> "en-US"
+        }
+
+    /** Korean text is looked up by the English source string; missing entries fall back to English. */
+    fun t(zh: String, en: String): String = when (current) {
+        AppLanguageMode.ZH -> zh
+        AppLanguageMode.KO -> KoreanStrings.lookup(en)
+        else -> en
+    }
+
+    fun t(zh: String, en: String, ko: String): String = when (current) {
+        AppLanguageMode.ZH -> zh
+        AppLanguageMode.KO -> ko
+        else -> en
+    }
 }
 
 internal fun L(zh: String, en: String): String = AppLanguage.t(zh, en)
+
+internal fun L(zh: String, en: String, ko: String): String = AppLanguage.t(zh, en, ko)

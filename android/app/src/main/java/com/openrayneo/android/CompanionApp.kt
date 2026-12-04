@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.openrayneo.android
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.rounded.*
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -67,6 +69,7 @@ internal fun CompanionApp(model: AppModel, actions: UiActions) {
                             style =
                                 if (route.isEmpty()) MaterialTheme.typography.headlineSmall
                                 else MaterialTheme.typography.titleLarge,
+                            color = if (route.isEmpty() && tab == 0) tokens.textLinkForeground else MaterialTheme.colorScheme.onSurface,
                             text = when (route) {
                                 "settings" -> L("设置", "Settings")
                                 "model" -> L("手机模型", "Phone Model")
@@ -112,18 +115,25 @@ internal fun CompanionApp(model: AppModel, actions: UiActions) {
         },
         bottomBar = {
             if (route.isEmpty() && !model.onboarding && !keyboardVisible)
-                Column {
-                HorizontalDivider(color = tokens.activityBarBorder)
+                // ShinbiRayNeoIO: a floating rounded tab bar instead of the original full-width bar.
+                Surface(
+                    Modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp),
+                    shape = CircleShape,
+                    color = tokens.activityBarBackground,
+                    border = BorderStroke(1.dp, tokens.activityBarBorder),
+                    shadowElevation = 10.dp,
+                ) {
                 NavigationBar(
-                    containerColor = tokens.activityBarBackground,
+                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
                     tonalElevation = 0.dp,
+                    windowInsets = WindowInsets(0, 0, 0, 0),
                 ) {
                     val icons =
                         listOf(
-                            Icons.Outlined.Visibility,
-                            Icons.Outlined.NearMe,
-                            Icons.AutoMirrored.Outlined.Chat,
-                            Icons.Outlined.FolderOpen,
+                            Icons.Rounded.Visibility,
+                            Icons.Rounded.Navigation,
+                            Icons.Rounded.Forum,
+                            Icons.Rounded.Folder,
                         )
                     listOf(
                         L("眼镜", "Glasses"),

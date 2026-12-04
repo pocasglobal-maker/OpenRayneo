@@ -26,11 +26,11 @@ internal class PromptAudio(private val consume: (ShortArray, ShortArray) -> Unit
             if (!active) return K("眼镜收音已停止", "안경 녹음이 중지되었습니다")
             if (error != null) return K("眼镜音频：$error", "안경 오디오: $error")
             if (receivedPackets == 0L) return K("音频会话已确认，等待首个眼镜音频包", "오디오 세션 확인됨, 첫 안경 오디오 패킷 대기 중")
-            if (lastAudio == 0L) return K("已收到 $receivedPackets 包音频，等待解码输出", "오디오 패킷 $receivedPackets개 수신, 디코딩 출력 대기 중")
+            if (lastAudio == 0L) return K("已收到 $receivedPackets 包音频，等待解码输出", "오디오 패킷 ${receivedPackets}개 수신, 디코딩 출력 대기 중")
             if (SystemClock.elapsedRealtime() - lastAudio > 3_000) return K("眼镜音频已中断，导航显示可继续", "안경 오디오가 끊겼습니다. 길안내 표시는 계속할 수 있습니다")
             fun db(value: Double) = if (value <= 0.00001) K("静音", "무음") else "${(20 * log10(value)).toInt()} dBFS"
             val levels = if (channels == 1) K("眼镜单声道 · ${db(left)}", "안경 모노 · ${db(left)}") else K("眼镜双声道 · 通道 1 ${db(left)} · 通道 2 ${db(right)}", "안경 스테레오 · 채널 1 ${db(left)} · 채널 2 ${db(right)}")
-            return K("$levels\n已解码 ${samples / 48_000} 秒 · 丢弃 $dropped 包", "$levels\n디코딩 ${samples / 48_000}초 · 버린 패킷 $dropped개")
+            return K("$levels\n已解码 ${samples / 48_000} 秒 · 丢弃 $dropped 包", "$levels\n디코딩 ${samples / 48_000}초 · 버린 패킷 ${dropped}개")
         }
         fun coordinatorState(): AudioState {
             val phase = when {

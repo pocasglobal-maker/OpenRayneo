@@ -59,7 +59,7 @@ internal fun GlassesSettingsScreen(model: AppModel) {
             settings.deviceInt("autoLockTime")?.let { current ->
                 var value by remember(current) { mutableIntStateOf(current) }
                 SettingsSection(K("自动休眠", "자동 절전")) {
-                    SettingsChoice(K("休眠时间", "절전 시간"), value, listOf(5, 10, 15, 25, 40, 60, 120).map { it to K("$it 秒", "$it초") }, editable) { value = it }
+                    SettingsChoice(K("休眠时间", "절전 시간"), value, listOf(5, 10, 15, 25, 40, 60, 120).map { it to K("$it 秒", "${it}초") }, editable) { value = it }
                     ToolButton(onClick = { model.attempt { model.service().deviceSettings.autoLock(value) } },
                         enabled = editable && value in listOf(5, 10, 15, 25, 40, 60, 120)) { Text(K("应用休眠时间", "절전 시간 적용")) }
                 }

@@ -87,7 +87,7 @@ internal class MainActivity : ComponentActivity() {
                         bluetoothPermission = {
                             permissions.launch(arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT))
                         },
-                        exportRecording = { id -> exportRecord = id; exportAudio.launch("OpenRayneo-meeting-$id.wav") },
+                        exportRecording = { id -> exportRecord = id; exportAudio.launch("ShinbiRayNeoIO-meeting-$id.wav") },
                         contact = { contact.launch(null) },
                         locationPermission = { locationPermission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)) },
                         scan = {
@@ -221,7 +221,7 @@ internal class MainActivity : ComponentActivity() {
                             "Saved glasses not found. Ensure the official app released the link, then tap Connect to choose.",
                         )
                     } else {
-                        model.notice = L("OpenRayneo 已连接眼镜。", "OpenRayneo is already connected to your glasses.")
+                        model.notice = L("ShinbiRayNeoIO 已连接眼镜。", "ShinbiRayNeoIO is already connected to your glasses.")
                     }
                 }
             } catch (error: CancellationException) {

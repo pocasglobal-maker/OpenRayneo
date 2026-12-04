@@ -36,7 +36,7 @@ internal fun OnboardingScreen(
     val scroll = rememberScrollState()
     LaunchedEffect(step) { scroll.scrollTo(0) }
     val titles = listOf(
-        L("开始使用 OpenRayneo", "Get Started with OpenRayneo", "OpenRayneo 시작하기"),
+        L("开始使用 ShinbiRayNeoIO", "Get Started with ShinbiRayNeoIO", "ShinbiRayNeoIO 시작하기"),
         L("连接眼镜", "Connect Glasses", "안경 연결"),
         L("开启导航跟随", "Turn On Navigation Following", "길안내 따라가기 켜기"),
         L("配置助手", "Set Up Assistant", "어시스턴트 설정"),
@@ -44,9 +44,9 @@ internal fun OnboardingScreen(
     )
     val subtitles =
         listOf(
-            L("欢迎使用 OpenRayneo。用几步完成设置，也可以稍后继续。", "Welcome to OpenRayneo. Finish setup in a few steps, or continue later.", "OpenRayneo에 오신 것을 환영합니다. 몇 단계면 설정이 끝나며, 나중에 이어서 해도 됩니다."),
+            L("欢迎使用 ShinbiRayNeoIO。用几步完成设置，也可以稍后继续。", "Welcome to ShinbiRayNeoIO. Finish setup in a few steps, or continue later.", "ShinbiRayNeoIO에 오신 것을 환영합니다. 몇 단계면 설정이 끝나며, 나중에 이어서 해도 됩니다."),
             L("用手机直接连接 RayNeo iO，导航与回答便能显示在眼前。", "Connect RayNeo iO directly to your phone to see navigation and answers in front of you.", "휴대폰을 RayNeo iO에 직접 연결하면 길안내와 답변이 눈앞에 표시됩니다."),
-            L("路线由高德规划，OpenRayneo 读取通知，把方向、距离与路名带到眼镜。", "Your map app plans the route; OpenRayneo reads its notifications and shows direction, distance and road on the glasses.", "경로는 내비 앱(카카오내비, 티맵, 네이버 지도 등)이 안내하고, OpenRayneo가 알림을 읽어 방향·거리·도로명을 안경에 띄웁니다."),
+            L("路线由高德规划，ShinbiRayNeoIO 读取通知，把方向、距离与路名带到眼镜。", "Your map app plans the route; ShinbiRayNeoIO reads its notifications and shows direction, distance and road on the glasses.", "경로는 내비 앱(카카오내비, 티맵, 네이버 지도 등)이 안내하고, ShinbiRayNeoIO가 알림을 읽어 방향·거리·도로명을 안경에 띄웁니다."),
             L("手机通过本机 Agent 处理任务，并独立记录与总结；电脑在线时，也可以把任务交给 Codex。", "Your phone handles tasks with its local Agent and keeps its own records and summaries; when your computer is online, tasks can go to Codex.", "휴대폰의 로컬 에이전트가 작업을 처리하고 기록·요약을 따로 남깁니다. 컴퓨터가 켜져 있으면 Codex에 작업을 맡길 수도 있습니다."),
             L("下面是当前准备情况。未完成的项目随时可以在设置中继续。", "Here is where setup stands. You can finish remaining items in Settings any time.", "현재 준비 상태입니다. 남은 항목은 언제든 설정에서 이어서 할 수 있습니다."),
         )
@@ -56,7 +56,7 @@ internal fun OnboardingScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text("OpenRayneo", style = MaterialTheme.typography.titleMedium)
+            Text("ShinbiRayNeoIO", style = MaterialTheme.typography.titleMedium)
             TextButton(onClick = model::finishSetup) { Text("稍后设置") }
         }
         LinearProgressIndicator(
@@ -206,7 +206,7 @@ internal fun OnboardingScreen(
                 onClick = { if (step == 4) model.finishSetup() else model.step(step + 1) },
                 modifier = Modifier.weight(1f).heightIn(min = 52.dp),
             ) {
-                Text(if (step == 0) "开始设置" else if (step == 4) "进入 OpenRayneo" else "继续")
+                Text(if (step == 0) "开始设置" else if (step == 4) "进入 ShinbiRayNeoIO" else "继续")
             }
         }
     }
@@ -371,12 +371,12 @@ internal fun SettingsScreen(
                 }
             }
         }
-        SectionLabel(L("了解 OpenRayneo", "About OpenRayneo"))
+        SectionLabel(L("了解 ShinbiRayNeoIO", "About ShinbiRayNeoIO"))
         SettingsRow(L("再看一次使用引导", "Replay Onboarding"), L("连接眼镜、导航演示与助手配置", "Glasses pairing, navigation demo & assistant setup"), Icons.Outlined.Explore, replay)
         Note(
             L(
-                "OpenRayneo ${BuildConfig.VERSION_NAME}\n记录音频在手机加密保存，转写与说话人分析完成后交付。系统语音输入使用手机识别服务。",
-                "OpenRayneo ${BuildConfig.VERSION_NAME}\nRecorded audio is encrypted locally on your phone; transcripts and speaker analysis are delivered after processing. System voice input uses your phone's speech service.",
+                "ShinbiRayNeoIO ${BuildConfig.VERSION_NAME}（基于开源项目 OpenRayneo）\n记录音频在手机加密保存，转写与说话人分析完成后交付。系统语音输入使用手机识别服务。",
+                "ShinbiRayNeoIO ${BuildConfig.VERSION_NAME} (based on the open-source OpenRayneo)\nRecorded audio is encrypted locally on your phone; transcripts and speaker analysis are delivered after processing. System voice input uses your phone's speech service.",
             ),
             Modifier.padding(vertical = 12.dp),
         )
@@ -593,7 +593,7 @@ internal fun DiagnosticsScreen(model: AppModel, actions: UiActions) {
                     context
                         .getSystemService(ClipboardManager::class.java)
                         .setPrimaryClip(
-                            ClipData.newPlainText("OpenRayneo", s.logs.joinToString("\n"))
+                            ClipData.newPlainText("ShinbiRayNeoIO", s.logs.joinToString("\n"))
                         )
                     model.notice = "日志已复制"
                 }

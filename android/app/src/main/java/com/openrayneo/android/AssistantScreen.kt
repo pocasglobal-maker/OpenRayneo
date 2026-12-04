@@ -322,7 +322,7 @@ private fun ConversationTurn(question: String, answer: String) {
         if (answer.isNotBlank())
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "OpenRayneo",
+                    "ShinbiRayNeoIO",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )

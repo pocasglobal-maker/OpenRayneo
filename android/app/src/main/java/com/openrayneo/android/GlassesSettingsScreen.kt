@@ -21,7 +21,7 @@ internal fun GlassesSettingsScreen(model: AppModel) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Text("配置你的眼镜", style = MaterialTheme.typography.headlineMedium)
-        Note("直接通过蓝牙读取和修改设备设置，使用时由 OpenRayneo 持有眼镜连接。")
+        Note("直接通过蓝牙读取和修改设备设置，使用时由 ShinbiRayNeoIO 持有眼镜连接。")
         ToolButton(onClick = { model.attempt { model.service().deviceSettings.refresh() } },
             enabled = connected && !snapshot.busy, modifier = Modifier.fillMaxWidth()) { Text("读取眼镜设置") }
         if (snapshot.busy) LinearProgressIndicator(Modifier.fillMaxWidth())

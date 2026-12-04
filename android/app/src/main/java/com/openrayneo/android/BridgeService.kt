@@ -588,7 +588,7 @@ internal class BridgeService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val stop = PendingIntent.getService(this, 1, Intent(this, BridgeService::class.java).setAction("STOP"), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, "bridge").setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-            .setContentTitle("OpenRayneo").setContentText(summary()).setContentIntent(open).setOngoing(true)
+            .setContentTitle("ShinbiRayNeoIO").setContentText(summary()).setContentIntent(open).setOngoing(true)
             .addAction(Notification.Action.Builder(null, "停止服务", stop).build()).build()
     }
     private fun updateNotification() {

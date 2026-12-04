@@ -21,7 +21,7 @@ internal class PhoneLocation(private val context: Context) {
     }
     @SuppressLint("MissingPermission")
     fun current(): JSONObject {
-        check(allowed(context)) { "请在OpenRayneo语音设置中允许位置访问，然后再查询当地天气；也可以直接告诉我城市" }
+        check(allowed(context)) { "请在ShinbiRayNeoIO语音设置中允许位置访问，然后再查询当地天气；也可以直接告诉我城市" }
         val manager = context.getSystemService(LocationManager::class.java)
         check(manager.isLocationEnabled) { "手机定位已关闭，请打开系统定位，或告诉我城市" }
         val providers = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)

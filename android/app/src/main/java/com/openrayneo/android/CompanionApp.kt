@@ -78,7 +78,7 @@ internal fun CompanionApp(model: AppModel, actions: UiActions) {
                                 "content" -> L("首页与内容", "Home & Content")
                                 "teleprompter" -> L("提词资料", "Teleprompter")
                                 "agent-api" -> L("DSH Go 与外部 Agent", "DSH Go & Agents")
-                                else -> listOf("OpenRayneo", L("导航", "Navigation"), L("助手", "Assistant"), L("记录", "Records"))[tab]
+                                else -> listOf("ShinbiRayNeoIO", L("导航", "Navigation"), L("助手", "Assistant"), L("记录", "Records"))[tab]
                             }
                         )
                     },
@@ -608,7 +608,7 @@ private fun NavigationScreen(
                     s.notificationReadPhase == NotificationReadPhase.FAILED &&
                         android.os.Build.MANUFACTURER.equals("xiaomi", true)
                 ) {
-                    Note(L("小米 / HyperOS 的后台自启动可能阻止监听绑定。请检查 OpenRayneo 的“后台自启动”，允许后再恢复通知读取。", "Xiaomi / HyperOS background autostart may block notification binding. Enable Autostart for OpenRayneo and retry."))
+                    Note(L("小米 / HyperOS 的后台自启动可能阻止监听绑定。请检查 ShinbiRayNeoIO 的“后台自启动”，允许后再恢复通知读取。", "Xiaomi / HyperOS background autostart may block notification binding. Enable Autostart for ShinbiRayNeoIO and retry."))
                     TextButton(onClick = actions.appSettings) { Text(L("检查应用设置", "Open App Settings")) }
                 }
                 Note(s.navigationStatus)

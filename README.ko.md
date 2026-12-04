@@ -1,6 +1,6 @@
-# OpenRayneo 한국어판 (Android)
+# ShinbiRayNeoIO (Android)
 
-[OpenRayneo](https://github.com/Tobi1chi/OpenRayneo)(Apache-2.0)를 바탕으로 한국에서 **RayNeo iO** 스마트 안경을 쓰기 위해 고친 버전입니다.
+**ShinbiRayNeoIO**는 [OpenRayneo](https://github.com/Tobi1chi/OpenRayneo)(Apache-2.0)를 바탕으로 한국에서 **RayNeo iO** 스마트 안경을 쓰기 위해 고친 버전입니다.
 RayNeo와는 관계없는 비공식 오픈소스 프로젝트입니다.
 
 ## 원본에서 바뀐 점
@@ -15,16 +15,18 @@ RayNeo와는 관계없는 비공식 오픈소스 프로젝트입니다.
   - 네이버 지도 (`com.nhn.android.nmap`)
   - 구글 지도 (`com.google.android.apps.maps`, 한국어·영어 안내)
 - **안경 길안내 화면**: 한국어 모드에서는 `우회전`, `300m`, `지금`처럼 한국어로 표시합니다.
-- **설치 방식**: 디버그 빌드는 패키지 ID `com.openrayneo.android.ko`, 앱 이름 `OpenRayneo KO`로 만들어져 공식 OpenRayneo 앱과 따로 설치됩니다.
+- **앱 이름·ID**: 앱 이름은 `ShinbiRayNeoIO`, 패키지 ID는 `com.shinbi.rayneoio`입니다. 원본 OpenRayneo 앱과 따로 설치됩니다.
+  - 안경과의 블루투스 통신, 데스크톱(Mac) OpenRayneo와의 연동에 쓰는 내부 이름은 호환성을 위해 원본 그대로 두었습니다.
 - **자동 빌드**: `.github/workflows/android.yml`이 푸시할 때마다 단위 테스트를 돌리고 APK를 만듭니다.
 
 바뀐 파일: `AppLanguage.kt`, `KoreanStrings.kt`(신규), `KoreanNavigationParser.kt`(신규), `NavigationNotifications.kt`,
 `GlassesDisplay.kt`, `GlassesDeviceSettings.kt`, `AppModel.kt`, `BridgeService.kt`, `CompanionApp.kt`, `MainActivity.kt`,
-`SetupScreens.kt`, `AndroidManifest.xml`, `app/build.gradle.kts`, `res/values-ko`, `src/debug/res`, 관련 테스트.
+`SetupScreens.kt`, `AssistantScreen.kt`, `GlassesCoordinator.kt`, `GlassesSettingsScreen.kt`, `PhoneLocation.kt`,
+`AndroidManifest.xml`, `app/build.gradle.kts`, `res/values*/strings.xml`, 관련 테스트.
 
 ## APK 받기
 
-GitHub 저장소의 **Actions** 탭 → 가장 최근 `Android build` 실행 → 아래 **Artifacts**의 `OpenRayneo-KO-debug-apk`를 내려받아 압축을 풀고 휴대폰에 설치합니다.
+GitHub 저장소의 **Actions** 탭 → 가장 최근 `Android build` 실행 → 아래 **Artifacts**의 `ShinbiRayNeoIO-debug-apk`를 내려받아 압축을 풀고 휴대폰에 설치합니다.
 
 ## 알아둘 점
 

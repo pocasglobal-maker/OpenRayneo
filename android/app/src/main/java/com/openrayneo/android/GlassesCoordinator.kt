@@ -197,7 +197,7 @@ internal object GlassesCoordinator {
         return when (val intent = state.intent) {
             DisplayIntent.Idle -> null
             DisplayIntent.BlankPrompt -> PageMode.PROMPT to PageContent("blank", "　", "　")
-            DisplayIntent.PromptStandby -> PageMode.PROMPT to PageContent("standby", "OpenRayneo", "实时提示已就绪")
+            DisplayIntent.PromptStandby -> PageMode.PROMPT to PageContent("standby", "ShinbiRayNeoIO", "实时提示已就绪")
             DisplayIntent.Navigation -> state.navigation.frame?.takeIf { state.navigation.enabled }?.let {
                 PageMode.NAVIGATION to PageContent("navigation", it)
             }

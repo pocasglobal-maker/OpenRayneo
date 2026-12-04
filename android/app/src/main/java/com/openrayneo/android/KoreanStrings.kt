@@ -89,8 +89,8 @@ internal object KoreanStrings {
             "전체 도로 이름은 여기에 표시됩니다. 안경 화면에는 오른쪽 아래 8칸만 보입니다.",
         "Following Navigation" to "길안내 따라가는 중",
         "Ready" to "준비됨",
-        "Xiaomi / HyperOS background autostart may block notification binding. Enable Autostart for OpenRayneo and retry." to
-            "샤오미/HyperOS에서는 백그라운드 자동 시작 제한 때문에 알림을 못 읽을 수 있습니다. OpenRayneo 자동 시작을 켜고 다시 시도하세요.",
+        "Xiaomi / HyperOS background autostart may block notification binding. Enable Autostart for ShinbiRayNeoIO and retry." to
+            "샤오미/HyperOS에서는 백그라운드 자동 시작 제한 때문에 알림을 못 읽을 수 있습니다. ShinbiRayNeoIO 자동 시작을 켜고 다시 시도하세요.",
         "Open App Settings" to "앱 설정 열기",
         "Enable Notification Access" to "알림 접근 허용",
         "Open Amap Navigation" to "내비 앱 열기",
@@ -120,7 +120,7 @@ internal object KoreanStrings {
             "먼저 자동 답변을 켜고 \"Hey RayNeo\"라고 말해 안경을 깨우세요",
         "Install Amap (Gaode Maps) on your phone first" to "먼저 휴대폰에 내비 앱(카카오내비, 티맵, 네이버 지도 등)을 설치하세요",
         "Grant Nearby Devices permission in Settings before connecting glasses." to "안경을 연결하기 전에 설정에서 근처 기기 권한을 허용하세요.",
-        "OpenRayneo is already connected to your glasses." to "OpenRayneo가 이미 안경에 연결되어 있습니다.",
+        "ShinbiRayNeoIO is already connected to your glasses." to "ShinbiRayNeoIO가 이미 안경에 연결되어 있습니다.",
         "Failed to switch apps" to "앱 전환 실패",
 
         // Settings hub
@@ -156,7 +156,7 @@ internal object KoreanStrings {
         "Appearance" to "화면 모드",
         "Light" to "밝게",
         "Dark" to "어둡게",
-        "About OpenRayneo" to "OpenRayneo 정보",
+        "About ShinbiRayNeoIO" to "ShinbiRayNeoIO 정보",
         "Replay Onboarding" to "처음 설정 다시 보기",
         "Glasses pairing, navigation demo & assistant setup" to "안경 페어링, 길안내 데모, 어시스턴트 설정",
         "Auto-answer after \"Hey RayNeo\" wake" to "\"Hey RayNeo\" 호출 후 자동 답변",

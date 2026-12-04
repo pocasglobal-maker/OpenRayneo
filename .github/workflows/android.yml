@@ -35,7 +35,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: OpenRayneo-KO-debug-apk
+          name: ShinbiRayNeoIO-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 

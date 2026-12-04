@@ -10,7 +10,9 @@ android {
     buildToolsVersion = "36.0.0"
 
     defaultConfig {
-        applicationId = "com.openrayneo.android"
+        // ShinbiRayNeoIO: own application ID so it installs next to the original OpenRayneo app.
+        // The Kotlin namespace stays com.openrayneo.android to keep the upstream code layout.
+        applicationId = "com.shinbi.rayneoio"
         minSdk = 33
         targetSdk = 36
         versionCode = 39
@@ -18,11 +20,6 @@ android {
         ndk { abiFilters += providers.gradleProperty("openrayneo.abis").orElse("arm64-v8a").get().split(',') }
     }
     buildTypes {
-        getByName("debug") {
-            // Korean edition: its own package ID, so it installs next to the official OpenRayneo release.
-            applicationIdSuffix = ".ko"
-            versionNameSuffix = "-ko"
-        }
         getByName("release") {
             // Signed after assembly by signRelease with the rotated OpenRayneo release key.
             signingConfig = null

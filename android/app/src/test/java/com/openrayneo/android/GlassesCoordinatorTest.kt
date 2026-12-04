@@ -136,7 +136,7 @@ class GlassesCoordinatorTest {
                 id = 4,
                 mode = PageMode.PROMPT,
                 phase = PagePhase.READY,
-                content = PageContent("standby", "OpenRayneo", "实时提示已就绪"),
+                content = PageContent("standby", "ShinbiRayNeoIO", K("实时提示已就绪", "실시간 안내 준비됨")),
             ),
         )
 

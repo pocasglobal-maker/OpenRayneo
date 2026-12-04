@@ -57,7 +57,7 @@ internal fun OnboardingScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text("ShinbiRayNeoIO", style = MaterialTheme.typography.titleMedium)
-            TextButton(onClick = model::finishSetup) { Text("稍后设置") }
+            TextButton(onClick = model::finishSetup) { Text(K("稍后设置", "나중에 설정")) }
         }
         LinearProgressIndicator(
             progress = { (step + 1) / 5f },
@@ -68,7 +68,7 @@ internal fun OnboardingScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                "开始使用 · ${step + 1} / 5",
+                K("开始使用 · ${step + 1} / 5", "시작하기 · ${step + 1} / 5"),
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.labelLarge,
             )
@@ -90,19 +90,19 @@ internal fun OnboardingScreen(
                             pose = model.state.glasses.link.phase.glassesPose(),
                         )
                         Text(
-                            if (model.state.glasses.link.phase == LinkPhase.FULL) "眼镜已连接"
-                            else "连接前的小准备",
+                            if (model.state.glasses.link.phase == LinkPhase.FULL) K("眼镜已连接", "안경이 연결됨")
+                            else K("连接前的小准备", "연결 전 준비"),
                             style = MaterialTheme.typography.titleLarge,
                         )
-                        Note("1. 唤醒眼镜并靠近手机\n2. 断开官方 App 或电脑的眼镜连接\n3. 在手机上确认系统配对提示")
+                        Note(K("1. 唤醒眼镜并靠近手机\n2. 断开官方 App 或电脑的眼镜连接\n3. 在手机上确认系统配对提示", "1. 안경을 깨우고 휴대폰 가까이 두세요\n2. 공식 앱이나 컴퓨터와의 안경 연결을 끊으세요\n3. 휴대폰에 뜨는 시스템 페어링 요청을 확인하세요"))
                         ToolButton(onClick = connect, modifier = Modifier.fillMaxWidth()) {
                             Text(
-                                if (model.state.glasses.link.phase == LinkPhase.FULL) "查看连接"
-                                else "连接眼镜"
+                                if (model.state.glasses.link.phase == LinkPhase.FULL) K("查看连接", "연결 보기")
+                                else K("连接眼镜", "안경 연결")
                             )
                         }
                     }
-                    Note("只在连接时申请“附近设备”权限。未连接也可以先配置助手。")
+                    Note(K("只在连接时申请“附近设备”权限。未连接也可以先配置助手。", "‘근처 기기’ 권한은 연결할 때만 요청합니다. 연결하지 않아도 어시스턴트를 먼저 설정할 수 있습니다."))
                 }
                 2 -> {
                     ContentCard {
@@ -145,54 +145,54 @@ internal fun OnboardingScreen(
                 }
                 3 -> {
                     SetupOption(
-                        "本机 Agent",
-                        "启用本机入口，在 DSH Go 插件中连接眼镜。",
+                        K("本机 Agent", "로컬 에이전트"),
+                        K("启用本机入口，在 DSH Go 插件中连接眼镜。", "로컬 진입점을 켜고 DSH Go 플러그인에서 안경을 연결합니다."),
                         model.state.agentServer.enabled,
                         Icons.Outlined.Smartphone,
                     ) {
                         configure("agent-api")
                     }
                     SetupOption(
-                        "电脑 Codex",
-                        "导入电脑生成的配置文件，或填写连接参数。USB 联调需电脑开启转发。",
+                        K("电脑 Codex", "컴퓨터 Codex"),
+                        K("导入电脑生成的配置文件，或填写连接参数。USB 联调需电脑开启转发。", "컴퓨터에서 만든 설정 파일을 가져오거나 연결 정보를 입력하세요. USB 연결은 컴퓨터에서 포트 전달을 켜야 합니다."),
                         model.config.optString("codexToken").isNotBlank(),
                         Icons.Outlined.Computer,
                     ) {
                         configure("computer")
                     }
-                    Note("本机 Agent 的语义策略与模型在 DSH Go 配置；记录总结模型可在语音与总结设置中单独配置。手机语音输入使用手机的识别服务。")
+                    Note(K("本机 Agent 的语义策略与模型在 DSH Go 配置；记录总结模型可在语音与总结设置中单独配置。手机语音输入使用手机的识别服务。", "로컬 에이전트의 동작 방식과 모델은 DSH Go에서 설정합니다. 기록 요약 모델은 음성 및 요약 설정에서 따로 설정할 수 있습니다. 휴대폰 음성 입력은 휴대폰의 음성 인식 서비스를 사용합니다."))
                 }
                 4 -> {
                     ContentCard {
                         CompletionRow(
-                            "眼镜连接",
+                            K("眼镜连接", "안경 연결"),
                             model.state.glasses.link.phase == LinkPhase.FULL,
-                            "已连接",
-                            "稍后连接",
+                            K("已连接", "연결됨"),
+                            K("稍后连接", "나중에 연결"),
                         )
-                        CompletionRow("导航通知权限", model.notificationAllowed, "已开启", "稍后授权")
+                        CompletionRow(K("导航通知权限", "길안내 알림 권한"), model.notificationAllowed, K("已开启", "켜짐"), K("稍后授权", "나중에 허용"))
                         CompletionRow(
-                            "本机 Agent",
+                            K("本机 Agent", "로컬 에이전트"),
                             model.state.agentServer.enabled,
-                            "入口已启用",
-                            "可选，稍后配置",
+                            K("入口已启用", "진입점 켜짐"),
+                            K("可选，稍后配置", "선택 사항, 나중에 설정"),
                         )
                         CompletionRow(
-                            "电脑 Codex",
+                            K("电脑 Codex", "컴퓨터 Codex"),
                             model.config.optString("codexToken").isNotBlank(),
-                            "已保存配置",
-                            "可选，稍后配置",
+                            K("已保存配置", "설정 저장됨"),
+                            K("可选，稍后配置", "선택 사항, 나중에 설정"),
                         )
                     }
                     if (!model.backgroundNotifications)
                         ContentCard {
-                            Text("在后台也能看到连接状态", style = MaterialTheme.typography.titleMedium)
-                            Note("允许状态通知后，可在系统通知栏查看眼镜连接并停止服务。")
+                            Text(K("在后台也能看到连接状态", "백그라운드에서도 연결 상태 보기"), style = MaterialTheme.typography.titleMedium)
+                            Note(K("允许状态通知后，可在系统通知栏查看眼镜连接并停止服务。", "상태 알림을 허용하면 알림창에서 안경 연결을 확인하고 서비스를 멈출 수 있습니다."))
                             ToolOutlinedButton(onClick = actions.notificationPermission) {
-                                Text("允许状态通知")
+                                Text(K("允许状态通知", "상태 알림 허용"))
                             }
                         }
-                    Note("在“设置 → 再看一次使用引导”中，随时回到这里。")
+                    Note(K("在“设置 → 再看一次使用引导”中，随时回到这里。", "‘설정 → 사용 안내 다시 보기’에서 언제든 여기로 돌아올 수 있습니다."))
                 }
             }
         }
@@ -201,12 +201,12 @@ internal fun OnboardingScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (step > 0) ToolOutlinedButton(onClick = { model.step(step - 1) }) { Text("上一步") }
+            if (step > 0) ToolOutlinedButton(onClick = { model.step(step - 1) }) { Text(K("上一步", "이전")) }
             ToolButton(
                 onClick = { if (step == 4) model.finishSetup() else model.step(step + 1) },
                 modifier = Modifier.weight(1f).heightIn(min = 52.dp),
             ) {
-                Text(if (step == 0) "开始设置" else if (step == 4) "进入 ShinbiRayNeoIO" else "继续")
+                Text(if (step == 0) K("开始设置", "설정 시작") else if (step == 4) K("进入 ShinbiRayNeoIO", "ShinbiRayNeoIO 시작") else K("继续", "계속"))
             }
         }
     }
@@ -238,9 +238,9 @@ private fun SetupOption(
         Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
         Text(title, style = MaterialTheme.typography.titleLarge)
         Note(description)
-        if (saved) StatusPill("已保存配置")
+        if (saved) StatusPill(K("已保存配置", "설정 저장됨"))
         ToolOutlinedButton(onClick = click, modifier = Modifier.fillMaxWidth()) {
-            Text(if (saved) "查看配置" else "配置$title")
+            Text(if (saved) K("查看配置", "설정 보기") else K("配置$title", "$title 설정"))
         }
     }
 }
@@ -278,6 +278,14 @@ internal fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SectionLabel(L("连接你的服务", "Connected Services"))
+        SettingsRow(
+            "Claude",
+            if (!ClaudeSettings.configured(model.config)) L("尚未配置", "Not configured")
+            else ClaudeSettings.model(model.config),
+            Icons.Outlined.AutoAwesome,
+        ) {
+            open("claude")
+        }
         SettingsRow(
             L("记录总结模型", "Summary Model"),
             if (!model.mobileModelConfigured) L("尚未配置", "Not configured")
@@ -377,6 +385,7 @@ internal fun SettingsScreen(
             L(
                 "ShinbiRayNeoIO ${BuildConfig.VERSION_NAME}（基于开源项目 OpenRayneo）\n记录音频在手机加密保存，转写与说话人分析完成后交付。系统语音输入使用手机识别服务。",
                 "ShinbiRayNeoIO ${BuildConfig.VERSION_NAME} (based on the open-source OpenRayneo)\nRecorded audio is encrypted locally on your phone; transcripts and speaker analysis are delivered after processing. System voice input uses your phone's speech service.",
+                "ShinbiRayNeoIO ${BuildConfig.VERSION_NAME} (오픈소스 OpenRayneo 기반)\n녹음한 오디오는 휴대폰에 암호화해 저장하고, 받아쓰기와 화자 분석은 처리 후 전달합니다. 시스템 음성 입력은 휴대폰의 음성 인식 서비스를 씁니다.",
             ),
             Modifier.padding(vertical = 12.dp),
         )
@@ -425,46 +434,46 @@ internal fun ConfigurationScreen(model: AppModel, mobile: Boolean, importConfig:
             Modifier.size(40.dp),
             tint = MaterialTheme.colorScheme.primary,
         )
-        Text(if (mobile) "记录总结模型配置" else "电脑连接配置", style = MaterialTheme.typography.headlineMedium)
+        Text(if (mobile) K("记录总结模型配置", "기록 요약 모델 설정") else K("电脑连接配置", "컴퓨터 연결 설정"), style = MaterialTheme.typography.headlineMedium)
         Note(
-            if (mobile) "供应用内记录总结使用，支持兼容 Chat Completions 的云端或手机本机服务。本机服务未启用鉴权时，API Key 可留空。"
-            else "先在电脑运行 OpenRayneo 的 Codex 连接脚本，再导入它生成的配置。USB 模式还需要开启端口转发。"
+            if (mobile) K("供应用内记录总结使用，支持兼容 Chat Completions 的云端或手机本机服务。本机服务未启用鉴权时，API Key 可留空。", "앱 안의 기록 요약에 사용합니다. Chat Completions 호환 클라우드 서비스나 휴대폰 로컬 서비스를 지원합니다. 로컬 서비스에 인증이 없으면 API Key는 비워 둘 수 있습니다.")
+            else K("先在电脑运行 OpenRayneo 的 Codex 连接脚本，再导入它生成的配置。USB 模式还需要开启端口转发。", "먼저 컴퓨터에서 OpenRayneo의 Codex 연결 스크립트를 실행한 뒤, 생성된 설정을 가져오세요. USB 모드는 포트 전달도 켜야 합니다.")
         )
         if (!mobile) {
             ToolButton(onClick = importConfig, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Outlined.FileOpen, null)
                 Spacer(Modifier.width(8.dp))
-                Text("导入电脑配置文件")
+                Text(K("导入电脑配置文件", "컴퓨터 설정 파일 가져오기"))
             }
-            Note("选择 OpenRayneo-setup.json。它包含访问凭据，导入完成后请删除下载目录中的副本。")
+            Note(K("选择 OpenRayneo-setup.json。它包含访问凭据，导入完成后请删除下载目录中的副本。", "OpenRayneo-setup.json을 선택하세요. 접속 자격 증명이 들어 있으니 가져온 뒤 다운로드 폴더의 사본을 삭제하세요."))
             HorizontalDivider()
-            Text("或手动填写", style = MaterialTheme.typography.titleMedium)
+            Text(K("或手动填写", "또는 직접 입력"), style = MaterialTheme.typography.titleMedium)
         }
         OutlinedTextField(
             url,
             { model.formDrafts[urlKey] = it },
             Modifier.fillMaxWidth(),
-            label = { Text(if (mobile) "服务地址" else "电脑服务地址") },
+            label = { Text(if (mobile) K("服务地址", "서비스 주소") else K("电脑服务地址", "컴퓨터 서비스 주소")) },
             keyboardOptions =
                 KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-            placeholder = { Text(if (mobile) "https://服务商/v1" else "ws://127.0.0.1:4500") },
+            placeholder = { Text(if (mobile) K("https://服务商/v1", "https://서비스업체/v1") else "ws://127.0.0.1:4500") },
             singleLine = true,
             supportingText = {
-                Text(if (mobile) "远端使用 HTTPS；手机本机可使用 HTTP，不要把密钥放进地址中" else "USB：本机地址；无线连接：使用 WSS")
+                Text(if (mobile) K("远端使用 HTTPS；手机本机可使用 HTTP，不要把密钥放进地址中", "원격은 HTTPS를 사용하세요. 휴대폰 로컬은 HTTP도 됩니다. 주소에 키를 넣지 마세요") else K("USB：本机地址；无线连接：使用 WSS", "USB: 로컬 주소 / 무선 연결: WSS 사용"))
             },
         )
         OutlinedTextField(
             name,
             { model.formDrafts[nameKey] = it },
             Modifier.fillMaxWidth(),
-            label = { Text(if (mobile) "模型名称" else "电脑工作目录（可选）") },
+            label = { Text(if (mobile) K("模型名称", "모델 이름") else K("电脑工作目录（可选）", "컴퓨터 작업 폴더(선택)")) },
             singleLine = true,
         )
         OutlinedTextField(
             secret,
             { model.formDrafts[secretKey] = it },
             Modifier.fillMaxWidth(),
-            label = { Text(if (mobile && localModel) "API Key（本机服务可留空）" else if (mobile) "API Key" else "连接令牌") },
+            label = { Text(if (mobile && localModel) K("API Key（本机服务可留空）", "API Key(로컬 서비스는 비워 둬도 됨)") else if (mobile) "API Key" else K("连接令牌", "연결 토큰")) },
             keyboardOptions =
                 KeyboardOptions(
                     keyboardType = KeyboardType.Password,
@@ -479,7 +488,7 @@ internal fun ConfigurationScreen(model: AppModel, mobile: Boolean, importConfig:
                 IconButton(onClick = { showSecret = !showSecret }) {
                     Icon(
                         if (showSecret) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                        if (showSecret) "隐藏密钥" else "显示密钥",
+                        if (showSecret) K("隐藏密钥", "키 숨기기") else K("显示密钥", "키 보기"),
                     )
                 }
             },
@@ -494,14 +503,14 @@ internal fun ConfigurationScreen(model: AppModel, mobile: Boolean, importConfig:
             enabled = ready,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         ) {
-            Text("保存配置")
+            Text(K("保存配置", "설정 저장"))
         }
-        Note("凭据使用 Android Keystore 加密保存。保存不会发起模型请求或电脑任务，连接结果请在助手页查看。")
+        Note(K("凭据使用 Android Keystore 加密保存。保存不会发起模型请求或电脑任务，连接结果请在助手页查看。", "자격 증명은 Android Keystore로 암호화해 저장합니다. 저장해도 모델 요청이나 컴퓨터 작업은 시작되지 않으며, 연결 결과는 어시스턴트 화면에서 확인하세요."))
         if (!mobile)
             ContentCard {
-                Text("USB 连接步骤", style = MaterialTheme.typography.titleMedium)
+                Text(K("USB 连接步骤", "USB 연결 단계"), style = MaterialTheme.typography.titleMedium)
                 Note(
-                    "1. 电脑安装并登录 Codex CLI\n2. 运行仓库中的 scripts/phone-codex.py\n3. 电脑执行 adb reverse tcp:4500 tcp:4500\n4. 在助手页选择电脑 Codex，点击连接"
+                    K("1. 电脑安装并登录 Codex CLI\n2. 运行仓库中的 scripts/phone-codex.py\n3. 电脑执行 adb reverse tcp:4500 tcp:4500\n4. 在助手页选择电脑 Codex，点击连接", "1. 컴퓨터에 Codex CLI를 설치하고 로그인\n2. 저장소의 scripts/phone-codex.py 실행\n3. 컴퓨터에서 adb reverse tcp:4500 tcp:4500 실행\n4. 어시스턴트 화면에서 컴퓨터 Codex를 선택하고 연결")
                 )
             }
     }
@@ -518,13 +527,13 @@ internal fun DiagnosticsScreen(model: AppModel, actions: UiActions) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         ContentCard {
-            Text("通知读取", style = MaterialTheme.typography.titleMedium)
-            Note(if (model.notificationAllowed) "系统权限已授权" else "系统权限未授权")
+            Text(K("通知读取", "알림 읽기"), style = MaterialTheme.typography.titleMedium)
+            Note(if (model.notificationAllowed) K("系统权限已授权", "시스템 권한 허용됨") else K("系统权限未授权", "시스템 권한 없음"))
             Note(s.notificationReadStatus)
             Note(L("当前高德候选：${s.navigationEntries.size} 条", "Navigation candidates: ${s.navigationEntries.size}", "길안내 알림 후보: ${s.navigationEntries.size}개"))
             if (s.notificationSnapshotAt > 0)
                 Note(
-                    "最近快照同步：" +
+                    K("最近快照同步：", "최근 스냅샷 동기화: ") +
                         java.text
                             .SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault())
                             .format(java.util.Date(s.notificationSnapshotAt))
@@ -537,7 +546,7 @@ internal fun DiagnosticsScreen(model: AppModel, actions: UiActions) {
                 },
                 enabled = model.notificationAllowed,
             ) {
-                Text("恢复通知读取")
+                Text(K("恢复通知读取", "알림 읽기 복구"))
             }
         }
         ContentCard {
@@ -549,7 +558,7 @@ internal fun DiagnosticsScreen(model: AppModel, actions: UiActions) {
                 onClick = { model.attempt { model.service().connection.sendTestNotification() } },
                 enabled = ready,
             ) {
-                Text("发送测试通知")
+                Text(K("发送测试通知", "테스트 알림 보내기"))
             }
             ToolOutlinedButton(
                 onClick = { model.attempt { model.service().retryAudio() } },
@@ -557,27 +566,27 @@ internal fun DiagnosticsScreen(model: AppModel, actions: UiActions) {
                     s.glasses.session?.phase in
                         setOf(PagePhase.LAYOUT, PagePhase.SETTLING, PagePhase.READY),
             ) {
-                Text("重启音频解码，保持页面")
+                Text(K("重启音频解码，保持页面", "오디오 디코딩 재시작(화면 유지)"))
             }
             ToolOutlinedButton(
                 onClick = { model.attempt { model.service().disconnect() } },
                 enabled = ready || s.glasses.link.phase == LinkPhase.CONNECTING,
             ) {
-                Text("断开眼镜")
+                Text(K("断开眼镜", "안경 연결 끊기"))
             }
         }
         ContentCard {
-            Text("高级连接诊断", style = MaterialTheme.typography.titleMedium)
+            Text(K("高级连接诊断", "고급 연결 진단"), style = MaterialTheme.typography.titleMedium)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(bleOnly, { bleOnly = it }, enabled = !ready)
-                Text("仅 BLE 诊断", Modifier.padding(start = 12.dp))
+                Text(K("仅 BLE 诊断", "BLE만 진단"), Modifier.padding(start = 12.dp))
             }
-            Note("仅用于连接排查；导航和助手显示需要完整连接。")
+            Note(K("仅用于连接排查；导航和助手显示需要完整连接。", "연결 문제 확인용입니다. 길안내와 어시스턴트 표시는 완전한 연결이 필요합니다."))
             if (bleOnly) {
-                ToolOutlinedButton(onClick = actions.scan, enabled = !ready) { Text("扫描设备") }
+                ToolOutlinedButton(onClick = actions.scan, enabled = !ready) { Text(K("扫描设备", "기기 검색")) }
                 s.devices.forEach { device ->
                     TextButton(onClick = { model.connect(device, true) }, enabled = !ready) {
-                        Text("诊断连接 ${device.name}")
+                        Text(K("诊断连接 ${device.name}", "${device.name} 진단 연결"))
                     }
                 }
             }
@@ -587,7 +596,7 @@ internal fun DiagnosticsScreen(model: AppModel, actions: UiActions) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            SectionLabel("连接日志")
+            SectionLabel(K("连接日志", "연결 로그"))
             TextButton(
                 onClick = {
                     context
@@ -595,12 +604,12 @@ internal fun DiagnosticsScreen(model: AppModel, actions: UiActions) {
                         .setPrimaryClip(
                             ClipData.newPlainText("ShinbiRayNeoIO", s.logs.joinToString("\n"))
                         )
-                    model.notice = "日志已复制"
+                    model.notice = K("日志已复制", "로그를 복사했습니다")
                 }
             ) {
-                Text("复制日志")
+                Text(K("复制日志", "로그 복사"))
             }
         }
-        ContentCard { Note(s.logs.joinToString("\n").ifBlank { "暂无连接日志" }) }
+        ContentCard { Note(s.logs.joinToString("\n").ifBlank { K("暂无连接日志", "연결 로그 없음") }) }
     }
 }

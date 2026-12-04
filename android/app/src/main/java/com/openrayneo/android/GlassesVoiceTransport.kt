@@ -22,7 +22,7 @@ internal class GlassesVoiceTransport(
     private var advancedReply: String? = null
     private val client = UUID.randomUUID().toString().replace("-", "")
     fun start(next: ConversationSource) {
-        check(source == null || source == next) { "请先结束原音频功能" }
+        check(source == null || source == next) { K("请先结束原音频功能", "먼저 기존 오디오 기능을 종료해 주세요") }
         source = next
         when (next) {
             ConversationSource.NATIVE -> {
@@ -48,7 +48,7 @@ internal class GlassesVoiceTransport(
             val message = ProtocolCodec.message(frame.payload); val body = message.json?.let(::JSONObject) ?: return
             if (message.type == 21 && source == ConversationSource.ALWAYS_ON && body.optString("cmd") == "life_log_switch_result") {
                 val code = body.optJSONObject("payload")?.optInt("value", -1) ?: -1
-                if (code != 0) failure("眼镜拒绝全天智记：" + when (code) { 1 -> "麦克风权限关闭"; 2 -> "眼镜折叠"; 3 -> "电量过低"; else -> "设备码$code" })
+                if (code != 0) failure(K("眼镜拒绝全天智记：", "안경이 종일 기록을 거부했습니다: ") + when (code) { 1 -> K("麦克风权限关闭", "마이크 권한 꺼짐"); 2 -> K("眼镜折叠", "안경 접힘"); 3 -> K("电量过低", "배터리 부족"); else -> K("设备码$code", "기기 코드 $code") })
             }
             return
         }
@@ -79,7 +79,7 @@ internal class GlassesVoiceTransport(
                 if (task.isNotBlank() && task != lifeTask) return
                 val bytes = message.audio ?: return
                 val count = body.optInt("frameCount", bytes.size / 240)
-                if (count !in 1..31 || bytes.size != count * 240) { failure("全天智记音频帧长度异常，已停止本轮"); return }
+                if (count !in 1..31 || bytes.size != count * 240) { failure(K("全天智记音频帧长度异常，已停止本轮", "종일 기록 오디오 프레임 길이 이상으로 이번 회차를 중지했습니다")); return }
                 repeat(count) { index -> audio(bytes.copyOfRange(index * 240, (index + 1) * 240)) }
             }
             165 -> if (source == ConversationSource.ALWAYS_ON && (body.optString("taskId").isBlank() || body.optString("taskId") == lifeTask)) {
@@ -106,7 +106,7 @@ internal class GlassesVoiceTransport(
     }
     private fun send(protocol: Int, type: Int, body: JSONObject) {
         try { write(ProtocolCodec.display(protocol, sequence++ and 65535, type, body.toString())) { result ->
-            result.onFailure { failure("眼镜语音控制发送失败：${it.message}") }
-        } } catch (error: Exception) { failure("眼镜语音控制发送失败：${error.message}") }
+            result.onFailure { failure(K("眼镜语音控制发送失败：${it.message}", "안경 음성 제어 전송 실패: ${it.message}")) }
+        } } catch (error: Exception) { failure(K("眼镜语音控制发送失败：${error.message}", "안경 음성 제어 전송 실패: ${error.message}")) }
     }
 }

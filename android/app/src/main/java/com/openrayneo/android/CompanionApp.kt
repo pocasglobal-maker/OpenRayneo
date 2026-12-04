@@ -47,7 +47,7 @@ internal fun CompanionApp(model: AppModel, actions: UiActions) {
     ) {
         if (route.isNotEmpty())
             route =
-                if (route in listOf("model", "computer", "diagnostics", "voice-settings", "voice-profiles", "device-settings", "content", "teleprompter", "agent-api") && !model.onboarding)
+                if (route in listOf("model", "computer", "diagnostics", "voice-settings", "voice-profiles", "device-settings", "content", "teleprompter", "agent-api", "claude") && !model.onboarding)
                     "settings"
                 else ""
         else if (model.onboarding) model.step(model.onboardingStep - 1) else tab = 0
@@ -78,6 +78,7 @@ internal fun CompanionApp(model: AppModel, actions: UiActions) {
                                 "content" -> L("首页与内容", "Home & Content")
                                 "teleprompter" -> L("提词资料", "Teleprompter")
                                 "agent-api" -> L("DSH Go 与外部 Agent", "DSH Go & Agents")
+                                "claude" -> "Claude"
                                 else -> listOf("ShinbiRayNeoIO", L("导航", "Navigation"), L("助手", "Assistant"), L("记录", "Records"))[tab]
                             }
                         )
@@ -181,6 +182,7 @@ internal fun CompanionApp(model: AppModel, actions: UiActions) {
                 "content" -> CompanionContentScreen(model)
                 "teleprompter" -> TeleprompterScreen(model)
                 "agent-api" -> AgentServerScreen(model, actions.bluetoothPermission)
+                "claude" -> ClaudeSettingsScreen(model)
                 else ->
                     if (model.onboarding)
                         OnboardingScreen(model, actions, { devices = true }, { route = it })
@@ -461,7 +463,7 @@ private fun GlassesScreen(
                         }
                     }
                 }
-                Note("仅在手机计算音量，不保存或上传音频。")
+                Note(K("仅在手机计算音量，不保存或上传音频。", "음량은 휴대폰에서만 계산하며 오디오는 저장하거나 업로드하지 않습니다."))
             }
         }
     }

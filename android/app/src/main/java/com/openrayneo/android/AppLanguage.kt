@@ -143,3 +143,9 @@ internal object AppLanguage {
 internal fun L(zh: String, en: String): String = AppLanguage.t(zh, en)
 
 internal fun L(zh: String, en: String, ko: String): String = AppLanguage.t(zh, en, ko)
+
+/**
+ * Korean translation for text that upstream only wrote in Chinese.
+ * Korean mode shows [ko]; Chinese and English modes keep the original [zh], as upstream does.
+ */
+internal fun K(zh: String, ko: String): String = if (AppLanguage.isKorean) ko else zh

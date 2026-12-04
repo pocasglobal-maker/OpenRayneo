@@ -36,6 +36,8 @@ android {
     sourceSets.getByName("main").assets.srcDir("../../ThirdParty/SherpaOnnx")
     sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/glasses-model"))
     sourceSets.getByName("test").resources.srcDir("../../Tests/Fixtures")
+    // The Anthropic Java SDK and its Jackson dependencies ship overlapping license files.
+    packaging { resources { excludes += setOf("META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/INDEX.LIST") } }
 }
 
 // The live 3D glasses load the shared model from assets/models; only the glb ships in the APK.
@@ -71,6 +73,8 @@ tasks.matching { it.name == "assembleRelease" }.configureEach { finalizedBy(sign
 dependencies {
     implementation(files("libs/sherpa-onnx-2.0.1.aar"))
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // Claude (Anthropic API): glasses answers, caption translation and record summaries.
+    implementation("com.anthropic:anthropic-java:3.17.0")
     implementation("com.google.android.filament:filament-android:1.75.1")
     implementation("com.google.android.filament:gltfio-android:1.75.1")
     implementation(platform("androidx.compose:compose-bom:2025.04.01"))

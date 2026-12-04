@@ -83,7 +83,7 @@ internal fun LinkPhase.glassesPose() =
 @Composable
 internal fun GlassesArtwork(modifier: Modifier = Modifier, pose: GlassesPose = GlassesPose.Connected) {
     val shadow = tokens.illustrationShadow
-    Box(modifier.semantics { contentDescription = "RayNeo iO 智能眼镜" }) {
+    Box(modifier.semantics { contentDescription = K("RayNeo iO 智能眼镜", "RayNeo iO 스마트 안경") }) {
         Canvas(Modifier.matchParentSize()) {
             val center = Offset(size.width / 2, size.height * 0.86f)
             scale(1f, 0.09f, center) {

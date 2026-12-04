@@ -54,6 +54,7 @@ internal class BridgeService : Service() {
     private var nextAnswer = 0L
     private val serviceInstance = java.util.UUID.randomUUID().toString()
     private var latestRealtimeRequest = 0L
+    private var latestCaption = 0L
     private val pendingAnswers = mutableMapOf<AnswerSource, AnswerPermit>()
     private data class VoiceDelivery(val ref: AnswerRef, val source: ConversationSource, val wakeId: String?)
     private var voiceReply: VoiceDelivery? = null
@@ -93,7 +94,7 @@ internal class BridgeService : Service() {
                 requests.receive(frame)
                 voiceTransport.receive(frame)
                 display.receive(frame, source)
-            }.onFailure { onLog("眼镜消息解析失败：$source") } }, ::onLog)
+            }.onFailure { onLog(K("眼镜消息解析失败：$source", "안경 메시지 해석 실패: $source")) } }, ::onLog)
         requests = GlassesRequests(main, connection::sendFrame)
         deviceSettings = GlassesDeviceSettings(requests, ::notifyUI)
         content = CompanionContent(this, requests, { connection.resolvedClassicAddress?.takeIf { state.link.phase == LinkPhase.FULL } }, ::notifyUI)
@@ -110,6 +111,7 @@ internal class BridgeService : Service() {
         conversations = ConversationController(this, settings, ::notifyUI, ::conversationCapture, ::submitVoiceRequest,
             { segment, source ->
                 if (source == ConversationSource.NATIVE) segment.roundId?.let { voiceTransport.asr(segment.text, it) }
+                if (source == ConversationSource.REALTIME) translateCaption(segment.text)
             }, ::resumeBackground)
         recordSync = RecordSyncServer(settings, conversations.repository, conversations.recordings, main, ::notifyUI)
         if (settings.read().optBoolean("recordSyncEnabled")) recordSync.start()
@@ -134,7 +136,7 @@ internal class BridgeService : Service() {
         if (settings.read().optBoolean("localAgentEnabled")) agentServer.start()
         codex = CodexClient(settings, ::notifyUI) { question, answer -> completed(AnswerSource.COMPUTER_CODEX, question, answer) }
         getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel("bridge", "眼镜连接与导航", NotificationManager.IMPORTANCE_LOW))
+            NotificationChannel("bridge", K("眼镜连接与导航", "안경 연결 및 길안내"), NotificationManager.IMPORTANCE_LOW))
         initialized = true
         dispatch(GlassesEvent.NavigationChanged(navigationSnapshot()))
         NavigationNotifications.refresh(this)
@@ -152,7 +154,7 @@ internal class BridgeService : Service() {
             val granted = checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) ==
                 android.content.pm.PackageManager.PERMISSION_GRANTED
             if (!granted) {
-                onLog("缺少蓝牙连接权限，无法启动前台连接服务")
+                onLog(K("缺少蓝牙连接权限，无法启动前台连接服务", "블루투스 연결 권한이 없어 포그라운드 연결 서비스를 시작할 수 없습니다"))
                 foreground = false
                 stopSelf()
                 return START_NOT_STICKY
@@ -163,7 +165,7 @@ internal class BridgeService : Service() {
                 startForeground(1, notification(), serviceTypes)
                 foreground = true
             }.onFailure { error ->
-                onLog("前台连接服务启动失败：${error.javaClass.simpleName}")
+                onLog(K("前台连接服务启动失败：${error.javaClass.simpleName}", "포그라운드 연결 서비스 시작 실패: ${error.javaClass.simpleName}"))
                 foreground = false
                 stopSelf()
             }
@@ -200,7 +202,7 @@ internal class BridgeService : Service() {
                 if (state.displayDescription != previous.displayDescription) onLog(state.displayDescription)
                 transition.effects.forEach { effect ->
                     runCatching { execute(effect) }.onFailure { error ->
-                        val message = error.message ?: "眼镜操作失败"
+                        val message = error.message ?: K("眼镜操作失败", "안경 작업 실패")
                         onLog(message)
                         when (effect) {
                             is GlassesEffect.StartPage -> events.add(GlassesEvent.SessionSignal(effect.session.id, PageSignal.Failed(message)))
@@ -247,15 +249,15 @@ internal class BridgeService : Service() {
     }
 
     fun scan() {
-        check(!ready && state.link.phase != LinkPhase.CONNECTING && !state.disconnecting) { "请先断开当前连接" }
+        check(!ready && state.link.phase != LinkPhase.CONNECTING && !state.disconnecting) { K("请先断开当前连接", "먼저 현재 연결을 끊어 주세요") }
         devices.clear(); supervisor.scan()
     }
     fun connect(device: RayneoConnection.Device, bleOnly: Boolean) {
-        check(!ready && !state.disconnecting) { "请先断开当前连接" }
+        check(!ready && !state.disconnecting) { K("请先断开当前连接", "먼저 현재 연결을 끊어 주세요") }
         startForegroundService(Intent(this, BridgeService::class.java))
         dispatch(GlassesEvent.BeginConnection)
         runCatching { supervisor.connect(device, bleOnly) }.onFailure {
-            supervisor.disconnect(); onLog(it.message ?: "连接失败")
+            supervisor.disconnect(); onLog(it.message ?: K("连接失败", "연결 실패"))
         }
     }
     fun disconnect() {
@@ -266,7 +268,7 @@ internal class BridgeService : Service() {
     fun followNavigation(key: String) {
         conversationOwnsDisplay = false
         if (conversations.state.running) conversations.stop()
-        check(!state.disconnecting) { "请等待断开完成" }
+        check(!state.disconnecting) { K("请等待断开完成", "연결 끊기가 끝날 때까지 기다려 주세요") }
         val entry = checkNotNull(navigation.entries[key]) { L("该通知已消失，请在高德开始导航后刷新", "That notification is gone; start navigating and refresh", "알림이 사라졌습니다. 길안내를 시작한 뒤 새로 고치세요") }
         val frame = entry.instruction?.let { NavigationFrame.render(it.direction, it.meters, entry.roadLabel) }
             ?: NavigationFrame.unrecognized()
@@ -281,30 +283,30 @@ internal class BridgeService : Service() {
     fun enableAgentServer(enabled: Boolean) {
         if (enabled) {
             check(checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                "请先授予附近设备权限，再启用本机Agent入口"
+                K("请先授予附近设备权限，再启用本机Agent入口", "먼저 근처 기기 권한을 허용한 뒤 로컬 에이전트 입구를 켜 주세요")
             }
             agentServer.start()
             startForegroundService(Intent(this, BridgeService::class.java))
         } else agentServer.stop()
     }
     fun startTeleprompter(title: String, text: String, speed: Int, documentId: String? = null, completion: (Result<JSONObject>) -> Unit) {
-        check(state.link.phase == LinkPhase.FULL && !state.disconnecting) { "请先完整连接眼镜" }
+        check(state.link.phase == LinkPhase.FULL && !state.disconnecting) { K("请先完整连接眼镜", "먼저 안경을 완전히 연결해 주세요") }
         conversationOwnsDisplay = false; conversations.stop(); dispatch(GlassesEvent.PauseDisplay)
         val allowed = requests.permission()
         val deadline = SystemClock.elapsedRealtime() + 2_500
         val wait = object : Runnable {
             override fun run() {
-                if (!allowed() || state.link.phase != LinkPhase.FULL || state.disconnecting) { completion(Result.failure(IllegalStateException("眼镜已断开"))); return }
+                if (!allowed() || state.link.phase != LinkPhase.FULL || state.disconnecting) { completion(Result.failure(IllegalStateException(K("眼镜已断开", "안경 연결이 끊겼습니다")))); return }
                 if (state.session == null) {
                     val id = teleprompter.save(title, text, documentId ?: java.util.UUID.randomUUID().toString())
                     requests.withPermission(allowed) { teleprompter.start(id, speed, completion) }
                 } else if (SystemClock.elapsedRealtime() < deadline) main.postDelayed(this, 50)
-                else completion(Result.failure(IllegalStateException("旧显示尚未结束，请稍后重新播放")))
+                else completion(Result.failure(IllegalStateException(K("旧显示尚未结束，请稍后重新播放", "이전 표시가 아직 끝나지 않았습니다. 잠시 후 다시 재생해 주세요"))))
             }
         }; main.post(wait)
     }
     fun startConversation(mode: ConversationMode, source: ConversationSource, target: VoicePerson? = null) {
-        check(state.link.phase == LinkPhase.FULL && !state.disconnecting) { "请先完整连接眼镜" }
+        check(state.link.phase == LinkPhase.FULL && !state.disconnecting) { K("请先完整连接眼镜", "먼저 안경을 완전히 연결해 주세요") }
         conversations.start(mode, source, target, if (source == ConversationSource.NATIVE) voiceTransport.wakeId else null)
     }
     private fun nativeWake() {
@@ -326,7 +328,7 @@ internal class BridgeService : Service() {
             conversations.nextRound(voiceTransport.wakeId); agent.harness.cancel("route"); agent.harness.cancel("hint"); voiceAudio.stop(); voiceAudio.start(1); voiceTransport.start(ConversationSource.NATIVE)
         } else {
             try { startConversation(ConversationMode.DAILY, ConversationSource.NATIVE) }
-            catch (error: Exception) { conversations.report(error.message ?: "原生接听失败") }
+            catch (error: Exception) { conversations.report(error.message ?: K("原生接听失败", "기본 응답 실패")) }
         }
     }
     private fun resumeBackground() {
@@ -366,9 +368,15 @@ internal class BridgeService : Service() {
             latestRealtimeRequest = ++nextAnswer
             input.put("serviceInstance", serviceInstance).put("displayRevision", state.revision).put("realtimeRequest", latestRealtimeRequest)
         }
+        if (ClaudeSettings.answers(settings.read())) {
+            agent.claudeVoice(request.text, request.context) { result ->
+                result.fold({ answer -> deliverExternalVoice(request.text, answer, input) }, { conversations.report(claudeError(it)) })
+            }
+            return true
+        }
         // The relay's encrypted outbox accepts work even while DSH or the network is unavailable.
         agent.harness.submit(request.text, request.context + "\n入队时刻：${java.time.ZonedDateTime.now()}（交付时由外部Agent更新当前时间）", input = input) { result ->
-            result.fold({ answer -> deliverExternalVoice(request.text, answer, input) }, { conversations.report(it.message ?: "外部Agent任务未完成") })
+            result.fold({ answer -> deliverExternalVoice(request.text, answer, input) }, { conversations.report(it.message ?: K("外部Agent任务未完成", "외부 에이전트 작업이 완료되지 않았습니다")) })
         }
         return true
     }
@@ -396,25 +404,43 @@ internal class BridgeService : Service() {
             val permit = checkNotNull(state.answerPermit)
             autoClearFor = ref; clearAnswerTask?.let(main::removeCallbacks); clearAnswerTask = null
             dispatch(GlassesEvent.AnswerCompleted(AnswerContent(ref, question, answer), permit))
-        } else if (state.link.phase == LinkPhase.FULL && !state.disconnecting) connection.sendNotification("助手", answer)
+        } else if (state.link.phase == LinkPhase.FULL && !state.disconnecting) connection.sendNotification(K("助手", "어시스턴트"), answer)
+    }
+    /** Live caption translation: the original line on top, Claude's translation below, in the realtime prompt. */
+    private fun translateCaption(text: String) {
+        val config = settings.read()
+        val target = ClaudeSettings.translateTarget(config) ?: return
+        if (text.isBlank()) return
+        val request = ++nextAnswer; latestCaption = request
+        val instance = serviceInstance
+        ClaudeSettings.run({ main.post(it) }, { ClaudeSettings.client(config).translate(text, target) }) { result ->
+            val translated = result.getOrElse { conversations.report(claudeError(it)); return@run }
+            if (instance != serviceInstance || request != latestCaption || !conversations.state.running || !conversationOwnsDisplay ||
+                state.ownership != DisplayOwnership.APP || state.link.phase != LinkPhase.FULL || state.disconnecting) return@run
+            val ref = AnswerRef(AnswerSource.MOBILE_AGENT, request)
+            dispatch(GlassesEvent.AnswerRequested(ref))
+            val permit = state.answerPermit ?: return@run
+            autoClearFor = null; clearAnswerTask?.let(main::removeCallbacks); clearAnswerTask = null
+            dispatch(GlassesEvent.AnswerCompleted(AnswerContent(ref, text, translated), permit))
+        }
     }
     fun pausePrompt() { conversations.stop(); dispatch(GlassesEvent.PauseDisplay) }
     fun openStandby() = dispatch(GlassesEvent.OpenStandby)
     fun retryAudio() {
         check(state.link.phase == LinkPhase.FULL && state.session?.phase in setOf(PagePhase.LAYOUT, PagePhase.SETTLING, PagePhase.READY)) {
-            "请先启动导航或实时提示，并等待眼镜确认"
+            K("请先启动导航或实时提示，并等待眼镜确认", "먼저 길안내나 실시간 안내를 시작하고 안경의 확인을 기다려 주세요")
         }
         dispatch(GlassesEvent.RetryAudio)
     }
     fun dismissAnswer() = dispatch(GlassesEvent.DismissAnswer)
 
     fun submitAnswer(source: AnswerSource, text: String, context: String = "", allowTools: Boolean = true, retainHistory: Boolean = true, forceDsh: Boolean = false) {
-        if (source == AnswerSource.MOBILE_AGENT) {
-            check(agentServer.state.enabled) { "请先在设置的“DSH Go 与外部 Agent”启用本机入口，并启动DSH Go插件" }
+        if (source == AnswerSource.MOBILE_AGENT && !ClaudeSettings.answers(settings.read())) {
+            check(agentServer.state.enabled) { K("请先在设置的“DSH Go 与外部 Agent”启用本机入口，并启动DSH Go插件", "먼저 설정의 “DSH Go 및 외부 에이전트”에서 로컬 입구를 켜고 DSH Go 플러그인을 실행해 주세요") }
         }
         when (source) {
-            AnswerSource.MOBILE_AGENT -> check(!agent.running) { "请等待回答，或先停止" }
-            AnswerSource.COMPUTER_CODEX -> check(codex.connected && !codex.running) { "请连接电脑并等待当前任务结束" }
+            AnswerSource.MOBILE_AGENT -> check(!agent.running) { K("请等待回答，或先停止", "답변을 기다리거나 먼저 중지해 주세요") }
+            AnswerSource.COMPUTER_CODEX -> check(codex.connected && !codex.running) { K("请连接电脑并等待当前任务结束", "컴퓨터를 연결하고 현재 작업이 끝날 때까지 기다려 주세요") }
         }
         autoClearFor = null; clearAnswerTask?.let(main::removeCallbacks); clearAnswerTask = null
         val ref = AnswerRef(source, ++nextAnswer)
@@ -460,7 +486,7 @@ internal class BridgeService : Service() {
     fun connectCodex() { invalidateAnswer(AnswerSource.COMPUTER_CODEX); codex.connect() }
     fun closeCodex() { invalidateAnswer(AnswerSource.COMPUTER_CODEX); codex.close() }
     fun newCodexConversation() {
-        check(!codex.running) { "请先结束当前电脑任务" }
+        check(!codex.running) { K("请先结束当前电脑任务", "먼저 현재 컴퓨터 작업을 끝내 주세요") }
         invalidateAnswer(AnswerSource.COMPUTER_CODEX); codex.newConversation()
     }
     private fun completed(source: AnswerSource, question: String, text: String) {
@@ -477,11 +503,11 @@ internal class BridgeService : Service() {
             if (delivery.source == ConversationSource.NATIVE) {
                 if (voiceTransport.nativeActive && delivery.wakeId == voiceTransport.wakeId && delivery.wakeId != null)
                     voiceTransport.reply(text, question, delivery.wakeId)
-                else if (state.link.phase == LinkPhase.FULL) connection.sendNotification("助手", text)
+                else if (state.link.phase == LinkPhase.FULL) connection.sendNotification(K("助手", "어시스턴트"), text)
                 return
             }
             if (delivery.source == ConversationSource.ALWAYS_ON || state.answerPermit != permit) {
-                if (state.link.phase == LinkPhase.FULL) connection.sendNotification("助手", text)
+                if (state.link.phase == LinkPhase.FULL) connection.sendNotification(K("助手", "어시스턴트"), text)
                 return
             }
         }
@@ -505,12 +531,12 @@ internal class BridgeService : Service() {
         }.also { main.postDelayed(it, seconds * 1000L) }
     }
     fun revealAnswer(source: AnswerSource) {
-        check(state.link.phase == LinkPhase.FULL && !state.disconnecting) { "请先完整连接眼镜" }
+        check(state.link.phase == LinkPhase.FULL && !state.disconnecting) { K("请先完整连接眼镜", "먼저 안경을 완전히 연결해 주세요") }
         val (question, answer) = when (source) {
             AnswerSource.MOBILE_AGENT -> agent.question to agent.answer
             AnswerSource.COMPUTER_CODEX -> codex.question to codex.answer
         }
-        require(answer.isNotBlank()) { "还没有可显示的回答" }
+        require(answer.isNotBlank()) { K("还没有可显示的回答", "아직 표시할 답변이 없습니다") }
         dispatch(GlassesEvent.RevealAnswer(AnswerContent(AnswerRef(source, ++nextAnswer), question, answer)))
     }
     private fun navigationSnapshot() = NavigationState(navigation.enabled, navigation.selectedKey, navigation.frame)
@@ -578,10 +604,10 @@ internal class BridgeService : Service() {
     }
     private fun notifyUI() { if (initialized && !destroyed) observers.toList().forEach { it() } }
     private fun summary() = state.displayDescription + when (state.audio.phase) {
-        AudioPhase.RECEIVING -> " · 收音中"
-        AudioPhase.WAITING_PACKET, AudioPhase.WAITING_PCM -> " · 等待音频"
-        AudioPhase.STALLED -> " · 音频已中断"
-        AudioPhase.FAILED -> " · 音频错误"
+        AudioPhase.RECEIVING -> K(" · 收音中", " · 녹음 중")
+        AudioPhase.WAITING_PACKET, AudioPhase.WAITING_PCM -> K(" · 等待音频", " · 오디오 대기 중")
+        AudioPhase.STALLED -> K(" · 音频已中断", " · 오디오 중단됨")
+        AudioPhase.FAILED -> K(" · 音频错误", " · 오디오 오류")
         AudioPhase.STOPPED -> ""
     }
     private fun notification(): Notification {
@@ -589,7 +615,7 @@ internal class BridgeService : Service() {
         val stop = PendingIntent.getService(this, 1, Intent(this, BridgeService::class.java).setAction("STOP"), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, "bridge").setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
             .setContentTitle("ShinbiRayNeoIO").setContentText(summary()).setContentIntent(open).setOngoing(true)
-            .addAction(Notification.Action.Builder(null, "停止服务", stop).build()).build()
+            .addAction(Notification.Action.Builder(null, K("停止服务", "서비스 중지"), stop).build()).build()
     }
     private fun updateNotification() {
         if (!initialized || !foreground || stopAfterDisconnect) return

@@ -20,7 +20,7 @@ internal class SpeakerEngine(context: Context, private val people: () -> List<Vo
                         val personId: String?, val score: Float?, val mixed: Boolean, val embedding: FloatArray?)
     data class Assignment(val speaker: String = "未知", val personId: String? = null,
                           val score: Float? = null, val stable: Boolean = false, val mixed: Boolean = false,
-                          val candidates: List<VoiceMatch> = emptyList(), val reason: String = "尚未取得足够清晰人声")
+                          val candidates: List<VoiceMatch> = emptyList(), val reason: String = K("尚未取得足够清晰人声", "아직 충분히 선명한 음성이 없음"))
     private data class Cluster(val label: String, val samples: MutableList<FloatArray>, var lastSeenMS: Long)
     private val extractor = SpeakerEmbeddingExtractor(context.assets,
         SpeakerEmbeddingExtractorConfig("voice-models/campplus-zh-16k.onnx", numThreads = 1))
@@ -179,13 +179,13 @@ internal class SpeakerEngine(context: Context, private val people: () -> List<Vo
             .groupBy { it.first }.maxByOrNull { (_, votes) -> votes.sumOf { it.second } }
         val identity = known?.takeIf { stable && it.value.sumOf { vote -> vote.second }.toDouble() / total >= 0.85 }?.key
         val reason = when {
-            mixed -> "多人重叠，暂不确认身份"
-            !stable -> "人声过短或同句包含多个说话人"
-            ranked.isEmpty() -> "尚无已登记声音可比对"
-            ranked.first().score < threshold() -> "最高相似度未达到确认阈值 ${"%.2f".format(threshold())}"
-            ranked.size > 1 && ranked[0].score - ranked[1].score < 0.08f -> "两个候选声音接近，等待更多发言"
-            identity == null -> "各片段匹配不一致，等待更多发言"
-            else -> "已匹配登记声音"
+            mixed -> K("多人重叠，暂不确认身份", "여러 명이 겹쳐 신원 확인 보류")
+            !stable -> K("人声过短或同句包含多个说话人", "음성이 너무 짧거나 한 문장에 여러 화자가 있음")
+            ranked.isEmpty() -> K("尚无已登记声音可比对", "비교할 등록 목소리가 없음")
+            ranked.first().score < threshold() -> K("最高相似度未达到确认阈值 ${"%.2f".format(threshold())}", "최고 유사도가 확인 임계값 ${"%.2f".format(threshold())}에 못 미침")
+            ranked.size > 1 && ranked[0].score - ranked[1].score < 0.08f -> K("两个候选声音接近，等待更多发言", "두 후보 목소리가 비슷해 추가 발언 대기")
+            identity == null -> K("各片段匹配不一致，等待更多发言", "구간별 일치 결과가 달라 추가 발언 대기")
+            else -> K("已匹配登记声音", "등록된 목소리와 일치")
         }
         return Assignment(speaker.key, identity, ranked.firstOrNull()?.score, stable, mixed, ranked.take(2), reason)
     }

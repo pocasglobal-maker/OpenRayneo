@@ -45,6 +45,7 @@ internal class MainActivity : ComponentActivity() {
                 else model.error = L(
                     "连接眼镜需要附近设备权限。可以稍后在设置中授权，其他配置仍可使用。",
                     "Nearby Devices permission is required to connect glasses. You can grant it later in Settings.",
+                    "안경을 연결하려면 근처 기기 권한이 필요합니다. 나중에 설정에서 허용할 수 있고, 다른 설정은 그대로 쓸 수 있습니다.",
                 )
             }
         }
@@ -56,7 +57,7 @@ internal class MainActivity : ComponentActivity() {
             if (uri != null)
                 model.attempt {
                     val bytes = contentResolver.openInputStream(uri)!!.use { it.readNBytes(16385) }
-                    require(bytes.size <= 16384) { "配置文件过大" }
+                    require(bytes.size <= 16384) { K("配置文件过大", "설정 파일이 너무 큽니다") }
                     model.importConfig(JSONObject(String(bytes, Charsets.UTF_8)))
                 }
         }
@@ -87,7 +88,7 @@ internal class MainActivity : ComponentActivity() {
                         bluetoothPermission = {
                             permissions.launch(arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT))
                         },
-                        exportRecording = { id -> exportRecord = id; exportAudio.launch("OpenRayneo-meeting-$id.wav") },
+                        exportRecording = { id -> exportRecord = id; exportAudio.launch("ShinbiRayNeoIO-meeting-$id.wav") },
                         contact = { contact.launch(null) },
                         locationPermission = { locationPermission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)) },
                         scan = {
@@ -122,12 +123,12 @@ internal class MainActivity : ComponentActivity() {
                         },
                         openGaode = {
                             model.attempt {
+                                // Prefer the app whose notification is being followed, then the first installed one.
+                                val followed = NavigationFeed.selectedKey?.let { NavigationFeed.entries[it] }?.packageName
+                                val intent = NavigationApps.launchOrder(followed)
+                                    .firstNotNullOfOrNull { packageManager.getLaunchIntentForPackage(it) }
                                 startActivity(
-                                    checkNotNull(
-                                        packageManager.getLaunchIntentForPackage(
-                                            NavigationFeed.PACKAGE
-                                        )
-                                    ) {
+                                    checkNotNull(intent) {
                                         L("请先在手机安装高德地图", "Install Amap (Gaode Maps) on your phone first")
                                     }
                                 )
@@ -168,6 +169,7 @@ internal class MainActivity : ComponentActivity() {
             model.error = L(
                 "未检测到已安装的雷鸟官方 App（com.rayneo.venus / com.rayneo.venus.pub）。",
                 "Official RayNeo app is not installed (com.rayneo.venus / com.rayneo.venus.pub).",
+                "공식 RayNeo 앱이 설치되어 있지 않습니다 (com.rayneo.venus / com.rayneo.venus.pub).",
             )
             return
         }
@@ -188,6 +190,7 @@ internal class MainActivity : ComponentActivity() {
                         model.error = L(
                             "本机切换助手调用失败（${helperResult.message}），请检查助手服务。",
                             "Local switch helper failed (${helperResult.message}). Check helper service.",
+                            "앱 전환 도우미 호출에 실패했습니다(${helperResult.message}). 도우미 서비스를 확인하세요.",
                         )
                         return@launch
                     }
@@ -195,6 +198,7 @@ internal class MainActivity : ComponentActivity() {
                     model.notice = L(
                         "已释放眼镜连接并切换到官方 App，无需解绑。",
                         "Released glasses connection and switched to the official RayNeo app without unlinking.",
+                        "안경 연결을 놓고 공식 RayNeo 앱으로 전환했습니다. 페어링은 그대로입니다.",
                     )
                 } else {
                     val helperResult = AppSwitcher.notifyPcHelperIfConfigured(model.config, official = false)
@@ -202,6 +206,7 @@ internal class MainActivity : ComponentActivity() {
                         model.error = L(
                             "本机切换助手调用失败（${helperResult.message}），请先在官方 App 中断开眼镜后重试。",
                             "Local switch helper failed (${helperResult.message}). Disconnect the official app first and retry.",
+                            "앱 전환 도우미 호출에 실패했습니다(${helperResult.message}). 먼저 공식 앱에서 안경 연결을 끊은 뒤 다시 시도하세요.",
                         )
                         return@launch
                     }
@@ -219,9 +224,10 @@ internal class MainActivity : ComponentActivity() {
                         else model.notice = L(
                             "未找到上次连接的眼镜；请确认官方 App 已释放连接，再点“连接眼镜”手动选择。",
                             "Saved glasses not found. Ensure the official app released the link, then tap Connect to choose.",
+                            "저장된 안경을 찾지 못했습니다. 공식 앱이 연결을 놓았는지 확인한 뒤 '안경 연결'을 눌러 직접 고르세요.",
                         )
                     } else {
-                        model.notice = L("OpenRayneo 已连接眼镜。", "OpenRayneo is already connected to your glasses.")
+                        model.notice = L("ShinbiRayNeoIO 已连接眼镜。", "ShinbiRayNeoIO is already connected to your glasses.")
                     }
                 }
             } catch (error: CancellationException) {

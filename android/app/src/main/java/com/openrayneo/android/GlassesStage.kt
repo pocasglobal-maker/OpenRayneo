@@ -83,7 +83,7 @@ internal fun LinkPhase.glassesPose() =
 @Composable
 internal fun GlassesArtwork(modifier: Modifier = Modifier, pose: GlassesPose = GlassesPose.Connected) {
     val shadow = tokens.illustrationShadow
-    Box(modifier.semantics { contentDescription = "RayNeo iO 智能眼镜" }) {
+    Box(modifier.semantics { contentDescription = K("RayNeo iO 智能眼镜", "RayNeo iO 스마트 안경") }) {
         Canvas(Modifier.matchParentSize()) {
             val center = Offset(size.width / 2, size.height * 0.86f)
             scale(1f, 0.09f, center) {
@@ -96,7 +96,7 @@ internal fun GlassesArtwork(modifier: Modifier = Modifier, pose: GlassesPose = G
         }
         // Devices whose GLES driver rejects Filament (engine or swap chain) keep a static mark instead of failing the screen.
         var failed by remember { mutableStateOf(false) }
-        if (failed) Image(painterResource(R.drawable.ic_brand_mark), null, Modifier.align(Alignment.Center).fillMaxSize(0.45f))
+        if (failed) Image(painterResource(R.drawable.ic_shinbi_mark), null, Modifier.align(Alignment.Center).fillMaxSize(0.45f))
         else AndroidView(
             factory = { context -> runCatching<android.view.View> { GlassesStageView(context) { failed = true } }.getOrElse { failed = true; android.view.View(context) } },
             modifier = Modifier.matchParentSize(),

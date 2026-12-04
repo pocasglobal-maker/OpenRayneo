@@ -6,7 +6,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
-internal enum class ConversationMode(val title: String) { DAILY("日常"), MEETING("会议"), ENROLL("声音登记") }
+internal enum class ConversationMode(private val zhTitle: String, private val koTitle: String) {
+    DAILY("日常", "일상"), MEETING("会议", "회의"), ENROLL("声音登记", "목소리 등록");
+
+    val title: String get() = K(zhTitle, koTitle)
+}
 internal enum class ConversationSource(private val zhTitle: String, private val enTitle: String) {
     REALTIME("实时双麦", "Dual Mic"),
     NATIVE("小雷小雷", "Hey RayNeo"),
@@ -113,7 +117,7 @@ internal data class AttributedMemory(
 }
 internal data class ConversationRecord(
     val id: String = UUID.randomUUID().toString(), val mode: ConversationMode,
-    val createdAt: Long = System.currentTimeMillis(), val title: String = mode.title + "记录",
+    val createdAt: Long = System.currentTimeMillis(), val title: String = mode.title + K("记录", " 기록"),
     val segments: List<SpeechSegment> = emptyList(), val memories: List<AttributedMemory> = emptyList(),
     val summary: String = "", val summaryStale: Boolean = false,
     val speakerSamples: Map<String, List<FloatArray>> = emptyMap(), val audioSamples: Long = 0, val audioId: String? = null, val audioPending: Boolean = false,
@@ -161,7 +165,7 @@ internal data class ConversationState(
     val activeRecord: ConversationRecord? = null,
     val lastHint: String = "",
     val running: Boolean = false, val mode: ConversationMode = ConversationMode.DAILY,
-    val source: ConversationSource = ConversationSource.REALTIME, val status: String = "选择日常或会议后开始",
+    val source: ConversationSource = ConversationSource.REALTIME, val status: String = K("选择日常或会议后开始", "일상 또는 회의를 선택해 시작하세요"),
     val segments: List<SpeechSegment> = emptyList(), val people: List<VoicePerson> = emptyList(),
     val records: List<ConversationRecord> = emptyList(), val error: String? = null,
     val enrollmentSeconds: Float = 0f, val enrollmentReady: Boolean = false, val enrollmentCanConfirm: Boolean = false, val enrollmentTotalSeconds: Float = 0f, val decodedSeconds: Double = 0.0,

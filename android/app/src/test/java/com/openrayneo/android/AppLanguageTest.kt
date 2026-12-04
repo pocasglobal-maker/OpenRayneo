@@ -36,6 +36,26 @@ class AppLanguageTest {
     }
 
     @Test
+    fun koreanModeResolvesAndFallsBackToEnglish() {
+        assertEquals(AppLanguageMode.KO, AppLanguage.resolve(AppLanguageMode.SYSTEM, "ko"))
+        assertEquals(AppLanguageMode.KO, AppLanguage.resolve(AppLanguageMode.KO, "zh"))
+        assertTrue(AppLanguage.resolveIsEnglish(AppLanguageMode.KO, "zh"))
+        try {
+            AppLanguage.setForTest(AppLanguageMode.KO)
+            assertEquals("설정", L("设置", "Settings"))
+            assertEquals("Untranslated text", L("未翻译", "Untranslated text"))
+            assertEquals("한국어", L("中文", "English", "한국어"))
+            assertEquals("ko-KR", AppLanguage.speechLocale)
+        } finally {
+            AppLanguage.setForTest(AppLanguageMode.SYSTEM)
+        }
+        val supported = listOf("zh-CN", "en-US", "ko-KR")
+        assertEquals("ko-KR", AppLanguage.preferredGlassesLanguage(AppLanguageMode.KO, supported))
+        assertEquals("en-US", AppLanguage.preferredGlassesLanguage(AppLanguageMode.KO, listOf("zh-CN", "en-US")))
+        assertEquals(AppLanguageMode.KO, AppLanguage.appModeForGlassesLanguage("ko-KR"))
+    }
+
+    @Test
     fun mapsAppAndGlassesLanguagesSafely() {
         val supported = listOf("zh-CN", "en-US", "ja-JP")
         assertEquals("en-US", AppLanguage.preferredGlassesLanguage(isEnglish = true, supported = supported))

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.openrayneo.android
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.rounded.*
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -47,7 +49,7 @@ internal fun CompanionApp(model: AppModel, actions: UiActions) {
     ) {
         if (route.isNotEmpty())
             route =
-                if (route in listOf("model", "computer", "diagnostics", "voice-settings", "voice-profiles", "device-settings", "content", "teleprompter", "agent-api") && !model.onboarding)
+                if (route in listOf("model", "computer", "diagnostics", "voice-settings", "voice-profiles", "device-settings", "content", "teleprompter", "agent-api", "claude") && !model.onboarding)
                     "settings"
                 else ""
         else if (model.onboarding) model.step(model.onboardingStep - 1) else tab = 0
@@ -67,6 +69,7 @@ internal fun CompanionApp(model: AppModel, actions: UiActions) {
                             style =
                                 if (route.isEmpty()) MaterialTheme.typography.headlineSmall
                                 else MaterialTheme.typography.titleLarge,
+                            color = if (route.isEmpty() && tab == 0) tokens.textLinkForeground else MaterialTheme.colorScheme.onSurface,
                             text = when (route) {
                                 "settings" -> L("设置", "Settings")
                                 "model" -> L("手机模型", "Phone Model")
@@ -78,7 +81,8 @@ internal fun CompanionApp(model: AppModel, actions: UiActions) {
                                 "content" -> L("首页与内容", "Home & Content")
                                 "teleprompter" -> L("提词资料", "Teleprompter")
                                 "agent-api" -> L("DSH Go 与外部 Agent", "DSH Go & Agents")
-                                else -> listOf("OpenRayneo", L("导航", "Navigation"), L("助手", "Assistant"), L("记录", "Records"))[tab]
+                                "claude" -> "Claude"
+                                else -> listOf("ShinbiRayNeoIO", L("导航", "Navigation"), L("助手", "Assistant"), L("记录", "Records"))[tab]
                             }
                         )
                     },
@@ -111,18 +115,25 @@ internal fun CompanionApp(model: AppModel, actions: UiActions) {
         },
         bottomBar = {
             if (route.isEmpty() && !model.onboarding && !keyboardVisible)
-                Column {
-                HorizontalDivider(color = tokens.activityBarBorder)
+                // ShinbiRayNeoIO: a floating rounded tab bar instead of the original full-width bar.
+                Surface(
+                    Modifier.navigationBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp),
+                    shape = CircleShape,
+                    color = tokens.activityBarBackground,
+                    border = BorderStroke(1.dp, tokens.activityBarBorder),
+                    shadowElevation = 10.dp,
+                ) {
                 NavigationBar(
-                    containerColor = tokens.activityBarBackground,
+                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
                     tonalElevation = 0.dp,
+                    windowInsets = WindowInsets(0, 0, 0, 0),
                 ) {
                     val icons =
                         listOf(
-                            Icons.Outlined.Visibility,
-                            Icons.Outlined.NearMe,
-                            Icons.AutoMirrored.Outlined.Chat,
-                            Icons.Outlined.FolderOpen,
+                            Icons.Rounded.Visibility,
+                            Icons.Rounded.Navigation,
+                            Icons.Rounded.Forum,
+                            Icons.Rounded.Folder,
                         )
                     listOf(
                         L("眼镜", "Glasses"),
@@ -181,6 +192,7 @@ internal fun CompanionApp(model: AppModel, actions: UiActions) {
                 "content" -> CompanionContentScreen(model)
                 "teleprompter" -> TeleprompterScreen(model)
                 "agent-api" -> AgentServerScreen(model, actions.bluetoothPermission)
+                "claude" -> ClaudeSettingsScreen(model)
                 else ->
                     if (model.onboarding)
                         OnboardingScreen(model, actions, { devices = true }, { route = it })
@@ -218,6 +230,8 @@ internal fun CompanionApp(model: AppModel, actions: UiActions) {
                 Text(L("导航通知来源", "Navigation Notification Source"), style = MaterialTheme.typography.headlineSmall)
                 Note(L("选择包含转向和距离的通知。只有“正在导航”的消息无法提供方向。", "Select a notification containing turn direction and distance."), Modifier.padding(vertical = 12.dp))
                 if (s.navigationEntries.isEmpty()) Note(L("还没有收到高德导航通知", "No navigation notifications received yet"))
+                if (AppLanguage.current != AppLanguageMode.ZH)
+                    Note(L("支持的应用：${NavigationApps.all.joinToString { it.label }}", "Supported apps: ${NavigationApps.all.joinToString { it.label }}", "지원 앱: ${NavigationApps.all.joinToString { it.label }}"))
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(s.navigationEntries, key = { it.key }) { entry ->
                         OutlinedCard(
@@ -233,7 +247,7 @@ internal fun CompanionApp(model: AppModel, actions: UiActions) {
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Text(
-                                    entry.title.ifBlank { "高德导航" },
+                                    "${entry.appLabel} · ${entry.title.ifBlank { L("导航", "Navigation", "길안내") }}",
                                     fontWeight = FontWeight.SemiBold,
                                 )
                                 Note(entry.texts.filter { it != entry.title }.joinToString("\n"))
@@ -242,8 +256,8 @@ internal fun CompanionApp(model: AppModel, actions: UiActions) {
                                         entry.key == s.glasses.navigation.key &&
                                             s.glasses.navigation.enabled
                                     )
-                                        "正在跟随"
-                                    else "跟随这条通知",
+                                        L("正在跟随", "Following", "따라가는 중")
+                                    else L("跟随这条通知", "Follow this notification", "이 알림 따라가기"),
                                     color = MaterialTheme.colorScheme.primary,
                                 )
                             }
@@ -459,7 +473,7 @@ private fun GlassesScreen(
                         }
                     }
                 }
-                Note("仅在手机计算音量，不保存或上传音频。")
+                Note(K("仅在手机计算音量，不保存或上传音频。", "음량은 휴대폰에서만 계산하며 오디오는 저장하거나 업로드하지 않습니다."))
             }
         }
     }
@@ -579,10 +593,10 @@ private fun NavigationScreen(
                 Text(L("高德通知", "Navigation Notification"), style = MaterialTheme.typography.titleMedium)
                 if (instruction != null) {
                     Text(
-                        "${instruction.direction} · ${instruction.meters} ${L("米", "m")}",
+                        "${NavigationFrame.label(instruction.direction)} · ${NavigationFrame.distance(instruction.meters)}",
                         style = MaterialTheme.typography.titleLarge,
                     )
-                    Note(entry!!.title)
+                    Note(entry!!.roadLabel.ifBlank { entry.title })
                 } else Note(s.navigationStatus)
                 val frame = nav.frame
                 if (
@@ -606,7 +620,7 @@ private fun NavigationScreen(
                     s.notificationReadPhase == NotificationReadPhase.FAILED &&
                         android.os.Build.MANUFACTURER.equals("xiaomi", true)
                 ) {
-                    Note(L("小米 / HyperOS 的后台自启动可能阻止监听绑定。请检查 OpenRayneo 的“后台自启动”，允许后再恢复通知读取。", "Xiaomi / HyperOS background autostart may block notification binding. Enable Autostart for OpenRayneo and retry."))
+                    Note(L("小米 / HyperOS 的后台自启动可能阻止监听绑定。请检查 ShinbiRayNeoIO 的“后台自启动”，允许后再恢复通知读取。", "Xiaomi / HyperOS background autostart may block notification binding. Enable Autostart for ShinbiRayNeoIO and retry."))
                     TextButton(onClick = actions.appSettings) { Text(L("检查应用设置", "Open App Settings")) }
                 }
                 Note(s.navigationStatus)
@@ -616,6 +630,7 @@ private fun NavigationScreen(
                         L(
                             "最近收到通知：${if (age < 60) "${age} 秒前" else "${age / 60} 分钟前"} · 请以高德实时指引为准",
                             "Last update: ${if (age < 60) "${age}s ago" else "${age / 60}m ago"} · Always follow live map guidance",
+                            "마지막 알림: ${if (age < 60) "${age}초 전" else "${age / 60}분 전"} · 실제 안내는 내비 앱을 따르세요",
                         )
                     )
                 }
@@ -666,7 +681,7 @@ private fun NavigationScreen(
                     supportingContent = {
                         Text(
                             if (s.navigationEntries.isEmpty()) L("等待高德导航通知", "Waiting for navigation notifications")
-                            else L("${s.navigationEntries.size} 条候选通知 · 点按选择", "${s.navigationEntries.size} notifications · tap to choose")
+                            else L("${s.navigationEntries.size} 条候选通知 · 点按选择", "${s.navigationEntries.size} notifications · tap to choose", "알림 ${s.navigationEntries.size}개 · 눌러서 선택")
                         )
                     },
                     leadingContent = { Icon(Icons.Outlined.NotificationsNone, null) },

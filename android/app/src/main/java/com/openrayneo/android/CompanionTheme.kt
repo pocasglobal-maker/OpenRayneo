@@ -5,6 +5,7 @@ package com.openrayneo.android
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
@@ -82,46 +83,47 @@ internal fun CompanionTheme(appearance: String, content: @Composable () -> Unit)
         colorScheme = colorTokens.scheme(dark),
         shapes =
             Shapes(
-                extraSmall = RoundedCornerShape(6.dp),
-                small = RoundedCornerShape(10.dp),
-                medium = RoundedCornerShape(14.dp),
-                large = RoundedCornerShape(16.dp),
-                extraLarge = RoundedCornerShape(24.dp),
+                // ShinbiRayNeoIO: softer, rounder shapes than the original square-ish layout.
+                extraSmall = RoundedCornerShape(8.dp),
+                small = RoundedCornerShape(14.dp),
+                medium = RoundedCornerShape(20.dp),
+                large = RoundedCornerShape(26.dp),
+                extraLarge = RoundedCornerShape(32.dp),
             ),
         typography =
             Typography().let {
                 it.copy(
                     headlineLarge =
                         it.headlineLarge.copy(
-                            fontSize = 28.sp,
-                            lineHeight = 36.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 30.sp,
+                            lineHeight = 38.sp,
+                            fontWeight = FontWeight.ExtraBold,
                             letterSpacing = (-0.4).sp,
                         ),
                     headlineMedium =
                         it.headlineMedium.copy(
-                            fontSize = 24.sp,
-                            lineHeight = 32.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 25.sp,
+                            lineHeight = 33.sp,
+                            fontWeight = FontWeight.Bold,
                             letterSpacing = (-0.3).sp,
                         ),
                     headlineSmall =
                         it.headlineSmall.copy(
                             fontSize = 22.sp,
                             lineHeight = 30.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                             letterSpacing = (-0.2).sp,
                         ),
                     titleLarge =
                         it.titleLarge.copy(
                             fontSize = 20.sp,
                             lineHeight = 28.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Bold,
                         ),
                     titleMedium = it.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     titleSmall = it.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     labelLarge = it.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                    bodyMedium = it.bodyMedium.copy(lineHeight = 21.sp),
+                    bodyMedium = it.bodyMedium.copy(lineHeight = 22.sp),
                 )
             },
         content = content,
@@ -131,12 +133,19 @@ internal fun CompanionTheme(appearance: String, content: @Composable () -> Unit)
 
 @Composable
 internal fun SectionLabel(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 0.4.sp),
-        color = tokens.descriptionForeground,
-        modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 0.dp),
-    )
+    // ShinbiRayNeoIO: a short violet bar before an accent-colored label.
+    Row(
+        Modifier.padding(start = 2.dp, top = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(Modifier.size(width = 4.dp, height = 16.dp).background(tokens.buttonBackground, CircleShape))
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.2.sp),
+            color = tokens.textLinkForeground,
+        )
+    }
 }
 
 @Composable
@@ -158,16 +167,18 @@ internal fun ContentCard(
         modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = tokens.cardBackground,
+        border = BorderStroke(1.dp, tokens.cardBorder),
+        shadowElevation = 2.dp,
     ) {
         Column(
-            Modifier.padding(20.dp),
+            Modifier.padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             content = content,
         )
     }
 }
 
-/** Brand-green dot plus label; the dot dims when nothing is live. */
+/** Coral dot plus label; the dot dims when nothing is live. */
 @Composable
 internal fun StatusPill(text: String, modifier: Modifier = Modifier, active: Boolean = true) {
     Surface(
@@ -211,10 +222,10 @@ internal fun ToolButton(
 ) {
     Button(
         onClick,
-        modifier.heightIn(min = 48.dp),
+        modifier.heightIn(min = 50.dp),
         enabled,
-        shape = MaterialTheme.shapes.small,
-        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
+        shape = CircleShape,
+        contentPadding = PaddingValues(horizontal = 26.dp, vertical = 12.dp),
         content = content,
     )
 }
@@ -228,9 +239,9 @@ internal fun ToolOutlinedButton(
 ) {
     FilledTonalButton(
         onClick,
-        modifier.heightIn(min = 44.dp),
+        modifier.heightIn(min = 46.dp),
         enabled,
-        shape = MaterialTheme.shapes.small,
+        shape = CircleShape,
         colors =
             ButtonDefaults.filledTonalButtonColors(
                 containerColor = tokens.buttonSecondaryBackground,

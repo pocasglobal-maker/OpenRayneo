@@ -56,7 +56,7 @@ internal class DshRelay(private val main: Handler, private val repository: Conve
                     request.state = "failed"; persist(); true
                 } else false
             }
-            if (expired) request.complete(Result.failure(IllegalStateException("外部Agent处理超时，请在DSH查看本轮任务")))
+            if (expired) request.complete(Result.failure(IllegalStateException(K("外部Agent处理超时，请在DSH查看本轮任务", "외부 에이전트 처리 시간이 초과됐어요. DSH에서 이번 작업을 확인하세요"))))
         }, remaining)
     }
     fun next(authorized: () -> Boolean): JSONObject {
@@ -70,7 +70,7 @@ internal class DshRelay(private val main: Handler, private val repository: Conve
             check(authorized()) { "Agent入口已关闭或令牌已变更" }
             val request = requests.values.first { it.state == "queued" }
             request.state = "running"; request.claimedAt = System.currentTimeMillis(); persist(); scheduleTimeout(request)
-            main.post { progress("本机外部Agent已接收；手机操作与审批请在Agent软件查看") }
+            main.post { progress(K("本机外部Agent已接收；手机操作与审批请在Agent软件查看", "로컬 외부 에이전트가 받았어요. 휴대폰 작업과 승인은 에이전트 앱에서 확인하세요")) }
             return JSONObject().put("request", request.json().put("createdFor", "openrayneo").put("expiresInSeconds", if (request.kind == "task") 600 else 90))
         }
     }
@@ -89,7 +89,7 @@ internal class DshRelay(private val main: Handler, private val repository: Conve
         check(request.state == "running") { "DSH请求已结束或取消" }
         if (body.has("sessionId")) request.session = body.getString("sessionId")
         when (body.getString("state")) {
-            "running" -> main.post { progress(body.optString("message", "DSH Go 正在处理任务")) }
+            "running" -> main.post { progress(body.optString("message", K("DSH Go 正在处理任务", "DSH Go가 작업을 처리 중이에요"))) }
             "completed" -> {
                 val answer = body.getString("answer").trim()
                 request.state = "completed"; request.answer = answer; persist()
@@ -97,7 +97,7 @@ internal class DshRelay(private val main: Handler, private val repository: Conve
             }
             "failed" -> {
                 request.state = "failed"; persist()
-                main.post { request.complete(Result.failure(IllegalStateException(body.optString("error", "DSH任务未完成，请打开DSH Go查看")))) }
+                main.post { request.complete(Result.failure(IllegalStateException(body.optString("error", K("DSH任务未完成，请打开DSH Go查看", "DSH 작업이 완료되지 않았어요. DSH Go를 열어 확인하세요"))))) }
             }
             else -> error("未知DSH任务状态")
         }
@@ -109,14 +109,14 @@ internal class DshRelay(private val main: Handler, private val repository: Conve
     private fun cancelMatching(matches: (Request) -> Boolean) = synchronized(lock) {
         requests.values.filter { it.state in setOf("queued", "running") && matches(it) }.forEach { request ->
             request.state = "cancelled"
-            main.post { request.complete(Result.failure(IllegalStateException("DSH本次请求已取消；已执行操作保留"))) }
+            main.post { request.complete(Result.failure(IllegalStateException(K("DSH本次请求已取消；已执行操作保留", "DSH 요청을 취소했어요. 이미 실행된 작업은 유지돼요")))) }
         }
         persist(); lock.notifyAll()
     }
     fun cancel(kind: String? = null) = synchronized(lock) {
         requests.values.filter { it.state in setOf("queued", "running") && (kind == null || kind == it.kind) }.forEach { request ->
             request.state = "cancelled"
-            main.post { request.complete(Result.failure(IllegalStateException("DSH任务已取消；已执行的操作会保留"))) }
+            main.post { request.complete(Result.failure(IllegalStateException(K("DSH任务已取消；已执行的操作会保留", "DSH 작업을 취소했어요. 이미 실행된 작업은 유지돼요")))) }
         }
         persist(); lock.notifyAll()
     }

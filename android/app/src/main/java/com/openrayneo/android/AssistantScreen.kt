@@ -37,9 +37,10 @@ internal fun AssistantScreen(model: AppModel, actions: UiActions, configure: (St
     val answer = if (mobile) s.phoneAnswer else s.computerAnswer
     val status = if (mobile) s.phoneStatus else s.computerStatus
     val history = if (mobile) model.phoneHistory else model.computerHistory
+    val claude = ClaudeSettings.answers(model.config)
     val configured =
         if (mobile)
-            s.agentServer.enabled
+            claude || s.agentServer.enabled
         else listOf("codexUrl", "codexToken").all { model.config.optString(it).isNotBlank() }
     val draft = if (mobile) model.phoneDraft else model.computerDraft
     val inputReady = s.available && configured && (mobile || s.computerConnected) && !running
@@ -80,7 +81,7 @@ internal fun AssistantScreen(model: AppModel, actions: UiActions, configure: (St
                 colors = segmentColors,
                 icon = {},
             ) {
-                Text(if (s.phoneRunning) "本机 Agent · 处理中" else "本机 Agent")
+                Text(if (s.phoneRunning) (if (claude) "Claude · " + K("处理中", "처리 중") else K("本机 Agent · 处理中", "로컬 에이전트 · 처리 중")) else if (claude) "Claude" else K("本机 Agent", "로컬 에이전트"))
             }
             SegmentedButton(
                 !mobile,
@@ -93,8 +94,8 @@ internal fun AssistantScreen(model: AppModel, actions: UiActions, configure: (St
                 icon = {},
             ) {
                 Text(
-                    if (s.approvals.isNotEmpty()) "电脑 · 待回复"
-                    else if (s.computerRunning) "电脑 · 处理中" else "电脑 Codex"
+                    if (s.approvals.isNotEmpty()) K("电脑 · 待回复", "컴퓨터 · 답변 대기")
+                    else if (s.computerRunning) K("电脑 · 处理中", "컴퓨터 · 처리 중") else K("电脑 Codex", "컴퓨터 Codex")
                 )
             }
         }
@@ -104,7 +105,8 @@ internal fun AssistantScreen(model: AppModel, actions: UiActions, configure: (St
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                if (mobile && configured && question.isBlank() && !running) "任务交给本机 Agent · 请保持 DSH Go 插件运行"
+                if (mobile && claude && question.isBlank() && !running) K("由 Claude 回答 · ", "Claude가 답해요 · ") + ClaudeSettings.model(model.config)
+                else if (mobile && configured && question.isBlank() && !running) K("任务交给本机 Agent · 请保持 DSH Go 插件运行", "작업은 로컬 에이전트가 처리해요 · DSH Go 플러그인을 계속 실행해 두세요")
                 else status,
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.labelMedium,
@@ -115,7 +117,7 @@ internal fun AssistantScreen(model: AppModel, actions: UiActions, configure: (St
                 onClick = { model.newConversation(source) },
                 enabled = s.available && !running && (mobile || configured),
             ) {
-                Icon(Icons.Outlined.AddComment, "新建对话")
+                Icon(Icons.Outlined.AddComment, K("新建对话", "새 대화"))
             }
         }
         LazyColumn(
@@ -134,30 +136,30 @@ internal fun AssistantScreen(model: AppModel, actions: UiActions, configure: (St
                             tint = MaterialTheme.colorScheme.primary,
                         )
                         Text(
-                            if (mobile) "请启用本机 Agent 入口" else "电脑尚未配置",
+                            if (mobile) K("请设置 Claude 或本机 Agent", "Claude 또는 로컬 에이전트를 설정해 주세요") else K("电脑尚未配置", "컴퓨터가 아직 설정되지 않았어요"),
                             style = MaterialTheme.typography.headlineSmall,
                         )
                         Note(
-                            if (mobile) "启用本机入口并在 DSH Go 连接眼镜。回复、短提示与任务由本机 Agent 处理。"
-                            else "连接电脑上的 Codex，查看任务进度，在这里完成审批并接收回答。"
+                            if (mobile) K("填写 Claude API Key 即可让 Claude 回答；也可以启用本机入口并在 DSH Go 连接眼镜。", "Claude API 키를 넣으면 Claude가 답해요. 기존처럼 로컬 입구를 켜고 DSH Go에서 안경을 연결해도 됩니다.")
+                            else K("连接电脑上的 Codex，查看任务进度，在这里完成审批并接收回答。", "컴퓨터의 Codex에 연결해 작업 진행 상황을 보고, 여기서 승인하고 답변을 받으세요.")
                         )
-                        ToolButton(onClick = { configure(if (mobile) "agent-api" else "computer") }) {
-                            Text(if (mobile) "配置本机 Agent" else "配置电脑连接")
+                        ToolButton(onClick = { configure(if (mobile) "claude" else "computer") }) {
+                            Text(if (mobile) K("设置 Claude", "Claude 설정") else K("配置电脑连接", "컴퓨터 연결 설정"))
                         }
                     }
                 }
             else if (!mobile && !s.computerConnected)
                 item {
                     ContentCard {
-                        Text("连接电脑 Codex", style = MaterialTheme.typography.titleLarge)
-                        Note("确认电脑连接程序正在运行。USB 模式需要数据线和端口转发。")
+                        Text(K("连接电脑 Codex", "컴퓨터 Codex 연결"), style = MaterialTheme.typography.titleLarge)
+                        Note(K("确认电脑连接程序正在运行。USB 模式需要数据线和端口转发。", "컴퓨터 연결 프로그램이 실행 중인지 확인하세요. USB 모드는 데이터 케이블과 포트 포워딩이 필요해요."))
                         ToolButton(
                             onClick = { model.attempt { model.service().connectCodex() } },
                             enabled = s.available,
                         ) {
-                            Text("连接／恢复会话")
+                            Text(K("连接／恢复会话", "연결／세션 복원"))
                         }
-                        TextButton(onClick = { configure("computer") }) { Text("检查连接配置") }
+                        TextButton(onClick = { configure("computer") }) { Text(K("检查连接配置", "연결 설정 확인")) }
                     }
                 }
             else if (question.isBlank() && history.isEmpty())
@@ -173,8 +175,8 @@ internal fun AssistantScreen(model: AppModel, actions: UiActions, configure: (St
                             Modifier.size(48.dp),
                             tint = MaterialTheme.colorScheme.primary,
                         )
-                        Text("新对话", style = MaterialTheme.typography.headlineSmall)
-                        Note(if (mobile) "试着问：现在眼镜的导航跟随状态如何？" else "写下任务，让电脑 Codex 帮你处理。")
+                        Text(K("新对话", "새 대화"), style = MaterialTheme.typography.headlineSmall)
+                        Note(if (mobile) K("试着问：现在眼镜的导航跟随状态如何？", "이렇게 물어보세요: 지금 안경의 길안내 따라가기 상태는 어때?") else K("写下任务，让电脑 Codex 帮你处理。", "작업을 적으면 컴퓨터 Codex가 처리해 드려요."))
                     }
                 }
             history.forEach { record -> item { ConversationTurn(record.question, record.answer) } }
@@ -188,7 +190,7 @@ internal fun AssistantScreen(model: AppModel, actions: UiActions, configure: (St
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                            Note(if (!mobile && s.approvals.isNotEmpty()) "等待你的回复" else "正在处理…")
+                            Note(if (!mobile && s.approvals.isNotEmpty()) K("等待你的回复", "답변을 기다리는 중") else K("正在处理…", "처리 중…"))
                         }
                     } else if (answer.isNotBlank()) {
                         Row(
@@ -201,18 +203,18 @@ internal fun AssistantScreen(model: AppModel, actions: UiActions, configure: (St
                                 },
                                 enabled = s.glasses.link.phase == LinkPhase.FULL,
                             ) {
-                                Text("显示到眼镜")
+                                Text(K("显示到眼镜", "안경에 표시"))
                             }
                             val context = LocalContext.current
                             TextButton(
                                 onClick = {
                                     context
                                         .getSystemService(ClipboardManager::class.java)
-                                        .setPrimaryClip(ClipData.newPlainText("回答", answer))
-                                    model.notice = "回答已复制"
+                                        .setPrimaryClip(ClipData.newPlainText(K("回答", "답변"), answer))
+                                    model.notice = K("回答已复制", "답변을 복사했어요")
                                 }
                             ) {
-                                Text("复制")
+                                Text(K("复制", "복사"))
                             }
                         }
                     }
@@ -224,17 +226,17 @@ internal fun AssistantScreen(model: AppModel, actions: UiActions, configure: (St
             if ((s.glasses.intent as? DisplayIntent.Answer)?.ref?.source == source)
                 item {
                     ContentCard {
-                        Text("眼镜输出", style = MaterialTheme.typography.titleSmall)
+                        Text(K("眼镜输出", "안경 출력"), style = MaterialTheme.typography.titleSmall)
                         GlassesOutputPreview(s.glasses)
                         if (
                             (s.glasses.intent as? DisplayIntent.Answer)?.returnTo ==
                                 ReturnTarget.NAVIGATION
                         )
-                            Note("回答写出约 12 秒后返回导航；也可以现在结束回答。")
+                            Note(K("回答写出约 12 秒后返回导航；也可以现在结束回答。", "답변 표시 약 12초 후 길안내로 돌아가요. 지금 답변을 끝낼 수도 있어요."))
                         TextButton(
                             onClick = { model.attempt { model.service().dismissAnswer() } }
                         ) {
-                            Text("结束眼镜回答")
+                            Text(K("结束眼镜回答", "안경 답변 끝내기"))
                         }
                     }
                 }
@@ -253,7 +255,7 @@ internal fun AssistantScreen(model: AppModel, actions: UiActions, configure: (St
                         draft,
                         { if (mobile) model.phoneDraft = it else model.computerDraft = it },
                         Modifier.weight(1f),
-                        placeholder = { Text(if (mobile) "交给本机 Agent 的任务…" else "交给电脑的任务…") },
+                        placeholder = { Text(if (mobile) K("交给本机 Agent 的任务…", "로컬 에이전트에 맡길 작업…") else K("交给电脑的任务…", "컴퓨터에 맡길 작업…")) },
                         maxLines = 5,
                         shape = MaterialTheme.shapes.large,
                     )
@@ -262,7 +264,7 @@ internal fun AssistantScreen(model: AppModel, actions: UiActions, configure: (St
                             onClick = { model.attempt { model.service().cancelAnswer(source) } },
                             Modifier.size(48.dp),
                         ) {
-                            Icon(Icons.Outlined.Stop, "停止当前任务")
+                            Icon(Icons.Outlined.Stop, K("停止当前任务", "현재 작업 중지"))
                         }
                     else
                         FilledIconButton(
@@ -275,7 +277,7 @@ internal fun AssistantScreen(model: AppModel, actions: UiActions, configure: (St
                         ) {
                             Icon(
                                 Icons.AutoMirrored.Outlined.Send,
-                                "发送至${if (mobile) "本机 Agent" else "电脑 Codex"}",
+                                K("发送至${if (mobile) (if (claude) "Claude" else "本机 Agent") else "电脑 Codex"}", if (mobile) (if (claude) "Claude에게 보내기" else "로컬 에이전트로 보내기") else "컴퓨터 Codex로 보내기"),
                             )
                         }
                 }
@@ -290,10 +292,10 @@ internal fun AssistantScreen(model: AppModel, actions: UiActions, configure: (St
                     ) {
                         Icon(Icons.Outlined.MicNone, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("手机语音输入", style = MaterialTheme.typography.labelMedium)
+                        Text(K("手机语音输入", "휴대폰 음성 입력"), style = MaterialTheme.typography.labelMedium)
                     }
                     Text(
-                        if (mobile) "发送至本机 Agent" else "发送至电脑 Codex",
+                        if (mobile) K("发送至本机 Agent", "로컬 에이전트로 보내기") else K("发送至电脑 Codex", "컴퓨터 Codex로 보내기"),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -322,7 +324,7 @@ private fun ConversationTurn(question: String, answer: String) {
         if (answer.isNotBlank())
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "OpenRayneo",
+                    "ShinbiRayNeoIO",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -362,7 +364,7 @@ private fun ApprovalCard(model: AppModel, request: CodexClient.Request) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Icon(Icons.AutoMirrored.Outlined.HelpOutline, null)
-            Text("电脑需要你的回复", style = MaterialTheme.typography.titleLarge)
+            Text(K("电脑需要你的回复", "컴퓨터가 답변을 기다려요"), style = MaterialTheme.typography.titleLarge)
             if (request.method == "item/tool/requestUserInput") {
                 val questions = request.params.getJSONArray("questions")
                 for (index in 0 until questions.length()) {
@@ -385,7 +387,7 @@ private fun ApprovalCard(model: AppModel, request: CodexClient.Request) {
                         answers[id].orEmpty(),
                         { answers[id] = it },
                         Modifier.fillMaxWidth(),
-                        label = { Text("你的回复") },
+                        label = { Text(K("你的回复", "내 답변")) },
                         keyboardOptions =
                             KeyboardOptions(
                                 keyboardType =
@@ -421,7 +423,7 @@ private fun ApprovalCard(model: AppModel, request: CodexClient.Request) {
                                 true
                         },
                 ) {
-                    Text("提交回复")
+                    Text(K("提交回复", "답변 보내기"))
                 }
             } else {
                 SelectionContainer {
@@ -437,7 +439,7 @@ private fun ApprovalCard(model: AppModel, request: CodexClient.Request) {
                         }
                     }
                 ) {
-                    Text("允许这一次")
+                    Text(K("允许这一次", "이번만 허용"))
                 }
                 ToolOutlinedButton(
                     onClick = {
@@ -449,7 +451,7 @@ private fun ApprovalCard(model: AppModel, request: CodexClient.Request) {
                         }
                     }
                 ) {
-                    Text("拒绝")
+                    Text(K("拒绝", "거부"))
                 }
             }
         }

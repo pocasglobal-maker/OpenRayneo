@@ -21,7 +21,7 @@ internal class RecordSyncServer(private val settings: AppSettings, private val r
     private val clients = java.util.concurrent.ConcurrentHashMap.newKeySet<Socket>()
     @Volatile private var socket: ServerSocket? = null
     @Volatile private var token = ""
-    @Volatile var state = AgentServerState(notice = "相遇同步已关闭"); private set
+    @Volatile var state = AgentServerState(notice = K("相遇同步已关闭", "기기 간 동기화 꺼짐")); private set
     fun tokenForUser() = token
     fun addresses(): List<String> = NetworkInterface.getNetworkInterfaces().toList().flatMap { it.inetAddresses.toList() }
         .filter { !it.isLoopbackAddress && it is java.net.Inet4Address }.map { "http://${it.hostAddress}:${state.port}" }
@@ -34,20 +34,20 @@ internal class RecordSyncServer(private val settings: AppSettings, private val r
         val server = ServerSocket(config.optInt("recordSyncPort", 8767), 8, InetAddress.getByName("0.0.0.0"))
         socket = server
         config.put("recordSyncToken", token).put("recordSyncEnabled", true); settings.save(config)
-        state = AgentServerState(true, server.localPort, "等待电脑相遇同步 · 音频仅按需传输"); changed()
+        state = AgentServerState(true, server.localPort, K("等待电脑相遇同步 · 音频仅按需传输", "컴퓨터 동기화 대기 중 · 오디오는 필요할 때만 전송")); changed()
         network.execute {
             try { while (!server.isClosed) {
                 val client = server.accept(); clients.add(client)
                 network.execute { try { handle(client) } finally { clients.remove(client); client.close() } }
             } } catch (error: java.io.IOException) {
-                if (!server.isClosed) main.post { state = state.copy(notice = "同步入口中断：${error.message}"); changed() }
+                if (!server.isClosed) main.post { state = state.copy(notice = K("同步入口中断：${error.message}", "동기화 연결 중단: ${error.message}")); changed() }
             }
         }
     }
     fun stop() {
         closeSocket()
         val config = settings.read(); config.put("recordSyncEnabled", false); settings.save(config)
-        state = AgentServerState(notice = "相遇同步已关闭"); changed()
+        state = AgentServerState(notice = K("相遇同步已关闭", "기기 간 동기화 꺼짐")); changed()
     }
     fun rotate() { stop(); val config = settings.read(); config.remove("recordSyncToken"); settings.save(config); start() }
     private fun closeSocket() { socket?.close(); socket = null; clients.forEach { it.close() }; clients.clear(); token = "" }
@@ -82,7 +82,7 @@ internal class RecordSyncServer(private val settings: AppSettings, private val r
                 val incoming = body.optJSONArray("derived")?.let { a -> List(a.length()) { RecordDerived.parse(a.getJSONObject(it)) } } ?: emptyList()
                 val result = repository.exchange(body.optLong("cursor"), body.optInt("limit", 100), incoming)
                 json(200, result)
-                main.post { state = state.copy(notice = "上次同步 ${java.time.LocalTime.now().withNano(0)} · 原记录保存在手机"); changed() }
+                main.post { state = state.copy(notice = K("上次同步 ${java.time.LocalTime.now().withNano(0)} · 原记录保存在手机", "마지막 동기화 ${java.time.LocalTime.now().withNano(0)} · 원본 기록은 휴대폰에 저장됨")); changed() }
             } else if (request[0] == "GET" && path == "/v1/sync/audio") {
                 val args = request[1].substringAfter('?', "").split('&').associate { row -> row.substringBefore('=') to URLDecoder.decode(row.substringAfter('=', ""), "UTF-8") }
                 val record = repository.records.firstOrNull { it.id == args["recordId"] }

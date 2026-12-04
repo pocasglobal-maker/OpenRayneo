@@ -60,11 +60,11 @@ internal class ConversationRepository(context: Context) {
         if (updated !== self) savePerson(updated)
         return outcome
     }
-    @Synchronized fun ensureSelf(): VoicePerson = people.firstOrNull { it.self && it.mergedInto == null } ?: VoicePerson(name = "我", self = true).let {
+    @Synchronized fun ensureSelf(): VoicePerson = people.firstOrNull { it.self && it.mergedInto == null } ?: VoicePerson(name = K("我", "나"), self = true).let {
         savePerson(it); people.first { person -> person.id == it.id }
     }
     @Synchronized fun rememberUnnamed(samples: List<FloatArray>): VoicePerson {
-        val person = VoicePerson(name = "未命名人物${people.count { it.unnamed } + 1}", samples = samples.takeLast(10), unnamed = true)
+        val person = VoicePerson(name = K("未命名人物${people.count { it.unnamed } + 1}", "이름 없는 인물 ${people.count { it.unnamed } + 1}"), samples = samples.takeLast(10), unnamed = true)
         savePerson(person)
         return people.first { it.id == person.id }
     }

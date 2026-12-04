@@ -1,0 +1,55 @@
+name: Android build
+
+on:
+  push:
+  workflow_dispatch:
+
+# One build per branch at a time; a newer push cancels the older run.
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Android SDK 36
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+
+      # Dependency servers sometimes throttle CI (HTTP 429), so retry the build a few times.
+      - name: Unit tests and debug APK
+        working-directory: android
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew :app:testDebugUnitTest :app:assembleDebug --stacktrace && exit 0
+            if [ -d app/build/test-results/testDebugUnitTest ] && grep -rlq "<failure" app/build/test-results/testDebugUnitTest; then exit 1; fi
+            echo "Build attempt $attempt failed; retrying in $((attempt * 60))s"
+            sleep $((attempt * 60))
+          done
+          exit 1
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShinbiRayNeoIO-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: android/app/build/reports/tests/

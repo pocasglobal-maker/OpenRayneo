@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ShinbiRayNeoIO</string>
+    <string name="navigation_listener_label">ShinbiRayNeoIO 길안내 알림</string>
+    <string name="tab_glasses">안경</string>
+    <string name="tab_navigation">길안내</string>
+    <string name="tab_assistant">어시스턴트</string>
+    <string name="tab_records">기록</string>
+    <string name="settings_title">설정</string>
+    <string name="language_section">언어</string>
+    <string name="language_system">시스템 설정 따름</string>
+    <string name="language_zh">简体中文</string>
+    <string name="language_en">English</string>
+</resources>

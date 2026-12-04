@@ -5,7 +5,7 @@ package com.openrayneo.android
 import org.json.JSONObject
 
 internal data class DeviceSettingsState(val status: JSONObject = JSONObject(), val settings: JSONObject = JSONObject(),
-    val loaded: Boolean = false, val busy: Boolean = false, val notice: String = "连接眼镜后读取设置")
+    val loaded: Boolean = false, val busy: Boolean = false, val notice: String = K("连接眼镜后读取设置", "안경을 연결한 뒤 설정을 읽습니다"))
 internal fun JSONObject.deviceInt(key: String): Int? = (opt(key) as? Number)?.toInt()
 internal fun JSONObject.deviceFlag(key: String): Boolean? = when (val value = opt(key)) {
     is Boolean -> value; is Number -> value.toInt() == 1; else -> null
@@ -13,7 +13,7 @@ internal fun JSONObject.deviceFlag(key: String): Boolean? = when (val value = op
 internal class GlassesDeviceSettings(private val requests: GlassesRequests, private val changed: () -> Unit) {
     @Volatile var state = DeviceSettingsState(); private set
     private val reported = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    fun refresh() = perform { readAll(); "已读取眼镜当前设置" }
+    fun refresh() = perform { readAll(); K("已读取眼镜当前设置", "안경의 현재 설정을 읽었습니다") }
     fun disconnected() { state = DeviceSettingsState(); reported.clear(); changed() }
     private fun readAll() {
         requests.request(15, 1, envelope("request_general_status")) { type, body -> type == 1 && body.has("generalStatus") }
@@ -67,7 +67,7 @@ internal class GlassesDeviceSettings(private val requests: GlassesRequests, priv
             if (syncWakeWord && state.settings.optString("currentLang").equals(value, ignoreCase = true)) {
                 val appMode = AppLanguage.appModeForGlassesLanguage(value)
                 if (appMode != null) {
-                    val targetWakeWord = AppLanguage.preferredWakeWordMode(appMode == AppLanguageMode.EN)
+                    val targetWakeWord = AppLanguage.preferredWakeWordMode(appMode != AppLanguageMode.ZH)
                     val currentWakeWord = state.settings.optJSONObject("voiceAssistantConfig")?.deviceInt("wakeupWord")
                     if (currentWakeWord != targetWakeWord) {
                         applyBlocking(
@@ -91,7 +91,8 @@ internal class GlassesDeviceSettings(private val requests: GlassesRequests, priv
         }
     }
 
-    fun syncLanguageForApp(isEnglish: Boolean) {
+    fun syncLanguageForApp(language: AppLanguageMode) {
+        val isEnglish = language != AppLanguageMode.ZH
         if (state.busy) return
         perform {
             if (!state.loaded) readAll()
@@ -99,7 +100,7 @@ internal class GlassesDeviceSettings(private val requests: GlassesRequests, priv
             val supportedArray = state.settings.optJSONArray("supportedLanguages")
             if (supportedArray != null) {
                 val supported = (0 until supportedArray.length()).map { supportedArray.getString(it) }
-                val target = AppLanguage.preferredGlassesLanguage(isEnglish, supported)
+                val target = AppLanguage.preferredGlassesLanguage(language, supported)
                 val current = state.settings.optString("currentLang").trim()
                 if (target != null && !current.equals(target, ignoreCase = true)) {
                     latestNotice = applyBlocking(
@@ -162,8 +163,8 @@ internal class GlassesDeviceSettings(private val requests: GlassesRequests, priv
             (body.optString("cmd") == command || type == 16 && body.optString("cmd") == "sync_ai_settings") } }
         catch (error: IllegalStateException) { acknowledgementMissing = true }
         readAll()
-        return if ((reported[field] ?: 0) < before) "已发送，设备尚未回报该设置的新值"
-            else if (matches(state)) "已由眼镜回读确认" else if (acknowledgementMissing) "未收到修改回包，当前回读与请求不同" else "设备回读与请求不同，请核对当前值"
+        return if ((reported[field] ?: 0) < before) K("已发送，设备尚未回报该设置的新值", "보냈지만 기기가 아직 새 값을 알려 주지 않았습니다")
+            else if (matches(state)) K("已由眼镜回读确认", "안경에서 다시 읽어 확인했습니다") else if (acknowledgementMissing) K("未收到修改回包，当前回读与请求不同", "변경 응답을 받지 못했고, 다시 읽은 값이 요청과 다릅니다") else K("设备回读与请求不同，请核对当前值", "기기에서 다시 읽은 값이 요청과 다릅니다. 현재 값을 확인하세요")
     }
     fun readForTool(): JSONObject { readAll(); return JSONObject().put("status", state.status).put("settings", state.settings) }
     fun tool(name: String, args: JSONObject, completion: (Result<JSONObject>) -> Unit) {
@@ -185,10 +186,10 @@ internal class GlassesDeviceSettings(private val requests: GlassesRequests, priv
         }, completion)
     }
     private fun perform(onDone: (() -> Unit)? = null, work: () -> String) {
-        check(!state.busy) { "请等待当前设备操作" }
-        state = state.copy(busy = true, notice = "正在与眼镜同步…"); changed()
+        check(!state.busy) { K("请等待当前设备操作", "진행 중인 기기 작업이 끝날 때까지 기다리세요") }
+        state = state.copy(busy = true, notice = K("正在与眼镜同步…", "안경과 동기화 중…")); changed()
         requests.perform(work) { result ->
-            state = state.copy(busy = false, notice = result.getOrElse { it.message ?: "设备操作失败" }); changed()
+            state = state.copy(busy = false, notice = result.getOrElse { it.message ?: K("设备操作失败", "기기 작업 실패") }); changed()
             if (result.isSuccess) onDone?.invoke()
         }
     }

@@ -16,18 +16,55 @@ import android.util.Log
 import kotlin.math.roundToInt
 import org.json.JSONObject
 
-internal object NavigationFeed {
-    const val PACKAGE = "com.autonavi.minimap"
+/** Navigation apps whose turn-by-turn notifications can be mirrored to the glasses. */
+internal object NavigationApps {
+    data class App(val packageName: String, val zh: String, val en: String, val ko: String) {
+        val label get() = L(zh, en, ko)
+    }
 
+    const val AMAP = "com.autonavi.minimap"
+
+    /** Korean-first order: the first installed app is opened by "Open navigation app". */
+    val all =
+        listOf(
+            App("com.locnall.KimGiSa", "Kakao 导航", "KakaoNavi", "카카오내비"),
+            App("com.skt.tmap.ku", "TMAP", "TMAP", "티맵"),
+            App("com.nhn.android.nmap", "NAVER 地图", "NAVER Map", "네이버 지도"),
+            App("com.google.android.apps.maps", "谷歌地图", "Google Maps", "구글 지도"),
+            App(AMAP, "高德地图", "Amap", "가오더 지도(Amap)"),
+        )
+
+    val packages = all.map { it.packageName }.toSet()
+
+    fun label(packageName: String) = all.firstOrNull { it.packageName == packageName }?.label ?: packageName
+
+    /** Amap first for Chinese users, Korean apps first otherwise. */
+    fun launchOrder(preferred: String?): List<String> {
+        val base = if (AppLanguage.current == AppLanguageMode.ZH) listOf(AMAP) + all.map { it.packageName } else all.map { it.packageName }
+        return (listOfNotNull(preferred) + base).distinct()
+    }
+}
+
+internal object NavigationFeed {
     data class Entry(
         val key: String,
         val title: String,
         val texts: List<String>,
         val updatedAt: Long,
         val channel: String,
+        val packageName: String = NavigationApps.AMAP,
     ) {
         val instruction
-            get() = GaodeNotificationParser.parse(texts)
+            get() =
+                if (packageName == NavigationApps.AMAP) GaodeNotificationParser.parse(texts)
+                else KoreanNavigationParser.parse(texts) ?: GaodeNotificationParser.parse(texts)
+
+        val appLabel
+            get() = NavigationApps.label(packageName)
+
+        /** Amap puts the road in the title; other apps put it in the maneuver line. */
+        val roadLabel
+            get() = if (packageName == NavigationApps.AMAP) title else KoreanNavigationParser.roadLabel(texts)
     }
 
     val entries = linkedMapOf<String, Entry>()
@@ -55,20 +92,20 @@ internal object NavigationFeed {
         get() =
             when {
                 !connected -> listenerState.detail
-                !enabled -> "请在高德开始导航，再选择要跟随的通知"
-                selected == null -> "等待选定的高德通知；若通知已更换，请重新选择"
-                selected?.instruction == null -> "已收到高德通知，但其中没有可识别的转向和距离，请查看高德"
-                else -> selected!!.instruction!!.let { "跟随高德：${it.direction} · ${it.meters}米" }
+                !enabled -> L("请在高德开始导航，再选择要跟随的通知", "Start navigating in your map app, then choose the notification to follow", "내비 앱에서 길안내를 시작한 뒤 따라갈 알림을 고르세요")
+                selected == null -> L("等待选定的高德通知；若通知已更换，请重新选择", "Waiting for the chosen notification; pick again if it was replaced", "선택한 알림을 기다리는 중입니다. 알림이 바뀌었다면 다시 고르세요")
+                selected?.instruction == null -> L("已收到高德通知，但其中没有可识别的转向和距离，请查看高德", "Notification received, but no turn and distance could be read; check the map app", "알림은 받았지만 회전 방향과 거리를 읽지 못했습니다. 내비 앱을 확인하세요")
+                else -> selected!!.let { entry -> entry.instruction!!.let { L("跟随高德：${it.direction} · ${it.meters}米", "Following ${entry.appLabel}: ${NavigationFrame.label(it.direction)} · ${it.meters} m", "${entry.appLabel} 따라가는 중: ${NavigationFrame.label(it.direction)} · ${it.meters}m") } }
             }
 
     val frame: String?
         get() {
             if (!enabled) return null
-            if (!connected) return NavigationFrame.status("通知读取已断开", "请查看手机")
-            val entry = selected ?: return NavigationFrame.status("等待高德通知", "请以手机导航为准")
+            if (!connected) return NavigationFrame.status(L("通知读取已断开", "Notifications lost", "알림 연결 끊김"), L("请查看手机", "Check phone", "휴대폰 확인"))
+            val entry = selected ?: return NavigationFrame.status(L("等待高德通知", "Waiting for nav", "길안내 대기 중"), L("请以手机导航为准", "Follow phone", "휴대폰 안내 확인"))
             return entry.instruction?.let {
-                NavigationFrame.render(it.direction, it.meters, entry.title)
-            } ?: NavigationFrame.status("指令暂未识别", "请查看高德")
+                NavigationFrame.render(it.direction, it.meters, entry.roadLabel)
+            } ?: NavigationFrame.unrecognized()
         }
 
     fun initialize(context: Context) {
@@ -103,7 +140,7 @@ internal object NavigationFeed {
     }
 
     fun follow(key: String) {
-        check(entries.containsKey(key)) { "该通知已消失，请在高德开始导航后刷新" }
+        check(entries.containsKey(key)) { L("该通知已消失，请在高德开始导航后刷新", "That notification is gone; start navigating and refresh", "알림이 사라졌습니다. 길안내를 시작한 뒤 새로 고치세요") }
         selectedKey = key
         enabled = true
         preferences
@@ -131,7 +168,7 @@ internal class NavigationNotifications : NotificationListenerService() {
         object : NavigationNotificationReader {
             override fun snapshot(): List<NavigationFeed.Entry> =
                 checkNotNull(activeNotifications) { "通知快照不可用" }
-                    .filter { it.packageName == NavigationFeed.PACKAGE }
+                    .filter { it.packageName in NavigationApps.packages }
                     .mapNotNull(::parseSafely)
 
             override fun unbind() = requestUnbind()
@@ -152,14 +189,14 @@ internal class NavigationNotifications : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(notification: StatusBarNotification) {
-        if (notification.packageName != NavigationFeed.PACKAGE || recovery?.owns(reader) != true)
+        if (notification.packageName !in NavigationApps.packages || recovery?.owns(reader) != true)
             return
         val entry = parseSafely(notification)
         if (entry != null) NavigationFeed.update(entry) else NavigationFeed.remove(notification.key)
     }
 
     override fun onNotificationRemoved(notification: StatusBarNotification) {
-        if (notification.packageName == NavigationFeed.PACKAGE && recovery?.owns(reader) == true)
+        if (notification.packageName in NavigationApps.packages && recovery?.owns(reader) == true)
             NavigationFeed.remove(notification.key)
     }
 
@@ -167,15 +204,14 @@ internal class NavigationNotifications : NotificationListenerService() {
         try {
             parse(item)
         } catch (failure: Exception) {
-            Log.w("OpenRayneo", "高德通知解析失败：${failure.javaClass.simpleName}")
+            Log.w("OpenRayneo", "导航通知解析失败（${item.packageName}）：${failure.javaClass.simpleName}")
             null
         }
 
     private fun parse(item: StatusBarNotification): NavigationFeed.Entry? {
         val notification = item.notification
         if (notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return null
-        if (notification.channelId != "ROUTE_CHANNEL_ID" && notification.category != "navigation")
-            return null
+        if (!isNavigationCandidate(item.packageName, notification)) return null
         val extras = notification.extras ?: Bundle.EMPTY
         val texts =
             buildList {
@@ -213,8 +249,23 @@ internal class NavigationNotifications : NotificationListenerService() {
             texts,
             item.postTime,
             notification.channelId.orEmpty(),
+            item.packageName,
         )
     }
+
+    /**
+     * Amap posts guidance on a known channel. Korean apps and Google Maps use their own channels,
+     * so for them any ongoing or navigation-category notification is offered; the parser and the
+     * user's pick decide whether it carries a maneuver.
+     */
+    private fun isNavigationCandidate(packageName: String, notification: Notification): Boolean =
+        if (packageName == NavigationApps.AMAP)
+            notification.channelId == "ROUTE_CHANNEL_ID" || notification.category == "navigation"
+        else
+            notification.flags and Notification.FLAG_ONGOING_EVENT != 0 ||
+                notification.category == Notification.CATEGORY_NAVIGATION ||
+                notification.category == Notification.CATEGORY_TRANSPORT ||
+                notification.category == Notification.CATEGORY_SERVICE
 
     override fun onDestroy() {
         recovery?.disconnected(reader)

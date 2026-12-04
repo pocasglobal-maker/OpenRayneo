@@ -17,7 +17,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-internal data class AgentServerState(val enabled: Boolean = false, val port: Int = 0, val notice: String = "本机Agent入口已关闭")
+internal data class AgentServerState(val enabled: Boolean = false, val port: Int = 0, val notice: String = K("本机Agent入口已关闭", "로컬 에이전트 입구가 꺼져 있어요"))
 /** Explicitly enabled, loopback-only API. No model credentials, raw audio or voice vectors are returned. */
 internal class LocalAgentServer(private val main: Handler, private val settings: AppSettings, private val changed: () -> Unit,
     private val status: () -> JSONObject, private val records: () -> JSONArray,
@@ -45,12 +45,12 @@ internal class LocalAgentServer(private val main: Handler, private val settings:
         }
         config.put("localAgentEnabled", true); settings.save(config)
         val server = ServerSocket(config.optInt("localAgentPort", 8766), 8, InetAddress.getByName("127.0.0.1")); socket = server
-        state = AgentServerState(true, server.localPort, "仅本机监听 · 请求需独立Bearer令牌"); changed()
+        state = AgentServerState(true, server.localPort, K("仅本机监听 · 请求需独立Bearer令牌", "이 기기에서만 수신 · 요청에는 별도 Bearer 토큰 필요")); changed()
         network.execute {
             try { while (!server.isClosed) { val client = server.accept(); if (!slots.tryAcquire()) client.close() else {
                 clients.add(client); network.execute { try { handle(client) } finally { clients.remove(client); client.close(); slots.release() } }
             } } }
-            catch (error: java.io.IOException) { if (!server.isClosed) main.post { state = state.copy(notice = "Agent入口中断：${error.message}"); stop() } }
+            catch (error: java.io.IOException) { if (!server.isClosed) main.post { state = state.copy(notice = K("Agent入口中断：${error.message}", "에이전트 입구 중단: ${error.message}")); stop() } }
         }
     }
     fun stop(persistSetting: Boolean = true) {
